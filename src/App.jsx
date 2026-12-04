@@ -1171,15 +1171,16 @@ function App() {
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
 
-            {user && hasBookings && (
-              <button
-                onClick={() => setCurrentPage('my-bookings')}
-                className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
-              >
-                <List className="w-3 h-3 sm:w-4 sm:h-4 text-slate-900" />
-                <span className="hidden sm:inline">{lang === 'zh' ? '我的预订' : lang === 'ms' ? 'Tempahan Saya' : 'My Bookings'}</span>
-              </button>
-            )}
+            {user && (
+  <button
+    onClick={() => setCurrentPage('my-bookings')}
+    className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
+  >
+    <List className="w-3 h-3 sm:w-4 sm:h-4 text-slate-900 flex-shrink-0" />
+    <span className="sm:hidden">{lang === 'zh' ? '预订' : lang === 'ms' ? 'Tempahan' : 'Bookings'}</span>
+    <span className="hidden sm:inline">{lang === 'zh' ? '我的预订' : lang === 'ms' ? 'Tempahan Saya' : 'My Bookings'}</span>
+  </button>
+)}
 
             {isAdmin && (
               <button
