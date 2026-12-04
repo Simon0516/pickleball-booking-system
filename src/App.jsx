@@ -100,7 +100,7 @@ function Toast({ toast, onClose }) {
   };
 
   return (
-    <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[130] animate-in slide-in-from-top-4 duration-300 print:hidden">
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[130] animate-in slide-in-from-top-4 duration-300 print:hidden">
       <div
         className={`flex items-center space-x-3 px-5 py-3 rounded-2xl border shadow-xl ${
           styles[toast.type] || styles.info
@@ -1132,7 +1132,7 @@ function App() {
   const isAdmin = user && ADMIN_EMAILS.includes(user.email);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-slate-800 font-sans pb-36 lg:pb-24">
+    <div className="min-h-screen bg-[#FAF7F2] text-slate-800 font-sans pb-36 lg:pb-24 flex flex-col">
 
       <style>{`
         @media print {
@@ -1172,15 +1172,15 @@ function App() {
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
 
             {user && (
-  <button
-    onClick={() => setCurrentPage('my-bookings')}
-    className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
-  >
-    <List className="w-3 h-3 sm:w-4 sm:h-4 text-slate-900 flex-shrink-0" />
-    <span className="sm:hidden">{lang === 'zh' ? '预订' : lang === 'ms' ? 'Tempahan' : 'Bookings'}</span>
-    <span className="hidden sm:inline">{lang === 'zh' ? '我的预订' : lang === 'ms' ? 'Tempahan Saya' : 'My Bookings'}</span>
-  </button>
-)}
+              <button
+                onClick={() => setCurrentPage('my-bookings')}
+                className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
+              >
+                <List className="w-3 h-3 sm:w-4 sm:h-4 text-slate-900 flex-shrink-0" />
+                <span className="sm:hidden">{lang === 'zh' ? '预订' : lang === 'ms' ? 'Tempahan' : 'Bookings'}</span>
+                <span className="hidden sm:inline">{lang === 'zh' ? '我的预订' : lang === 'ms' ? 'Tempahan Saya' : 'My Bookings'}</span>
+              </button>
+            )}
 
             {isAdmin && (
               <button
@@ -1220,13 +1220,13 @@ function App() {
             <div className="flex items-center gap-1 bg-white/10 px-2 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/20 transition shadow-sm">
               <Globe className="w-3 h-3 sm:w-4 sm:h-4 text-blue-200 flex-shrink-0" />
               <select
-  value={lang}
-  onChange={(e) => {
-    setLang(e.target.value);
-    localStorage.setItem('app_lang', e.target.value);
-  }}
-  className="bg-transparent text-[10px] sm:text-sm text-white font-bold focus:outline-none cursor-pointer"
->
+                value={lang}
+                onChange={(e) => {
+                  setLang(e.target.value);
+                  localStorage.setItem('app_lang', e.target.value);
+                }}
+                className="bg-transparent text-[10px] sm:text-sm text-white font-bold focus:outline-none cursor-pointer"
+              >
                 <option value="en" className="bg-[#2563EB] text-white">EN</option>
                 <option value="ms" className="bg-[#2563EB] text-white">BM</option>
                 <option value="zh" className="bg-[#2563EB] text-white">中文</option>
@@ -1236,764 +1236,822 @@ function App() {
         </div>
       </nav>
 
-      {currentPage === 'home' && (
-        <div className="animate-in fade-in duration-300">
-          <header className="relative text-white py-10 px-6 overflow-hidden bg-slate-900">
-            <div
-              className="absolute inset-0 bg-cover bg-center filter brightness-110 saturate-125 transition-all duration-700"
-              style={{
-                backgroundImage: `url('https://syntheticsportsgroup.com.au/wp-content/uploads/2023/11/panania-pickleball-courts-2023-11-03-at-3.41.53-PM-1.png')`,
-              }}
-            ></div>
+      <div className="flex-1">
+        {currentPage === 'home' && (
+          <div className="animate-in fade-in duration-300">
+            <header className="relative text-white py-10 px-6 overflow-hidden bg-slate-900">
+              <div
+                className="absolute inset-0 bg-cover bg-center filter brightness-110 saturate-125 transition-all duration-700"
+                style={{
+                  backgroundImage: `url('https://syntheticsportsgroup.com.au/wp-content/uploads/2023/11/panania-pickleball-courts-2023-11-03-at-3.41.53-PM-1.png')`,
+                }}
+              ></div>
 
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-950/60 via-blue-900/45 to-blue-950/60"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-950/60 via-blue-900/45 to-blue-950/60"></div>
 
-            <div className="max-w-7xl mx-auto relative z-10">
-              <div className="max-w-3xl mx-auto text-center space-y-4">
-                <div className="inline-flex items-center space-x-2 bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold text-[#A3E635] shadow-md">
-                  <Zap className="w-3.5 h-3.5 text-[#A3E635] fill-[#A3E635]" />
-                  <span>{ui.tagline}</span>
-                </div>
-
-                <h2 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-white drop-shadow-2xl">
-                  <span>{ui.hero_title_1}</span>
-                  <span className="text-[#A3E635] block sm:inline sm:ml-2.5">
-                    {ui.hero_title_2}
-                  </span>
-                </h2>
-
-                <p className="text-xs sm:text-sm md:text-base text-blue-50 font-medium leading-relaxed max-w-2xl mx-auto drop-shadow-lg">
-                  {ui.hero_desc}
-                </p>
-
-                <div className="pt-1 flex justify-center">
-                  <button
-                    onClick={() => goToBookingPage(1)}
-                    className="px-7 py-2.5 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 font-extrabold text-xs sm:text-sm rounded-full shadow-xl transition transform active:scale-95 flex items-center space-x-2 cursor-pointer"
-                  >
-                    <span>{ui.btn_book_now_hero}</span>
-                    <ChevronRight className="w-4 h-4 stroke-[3]" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-8 max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-3.5">
-                <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
-                  <div className="w-10 h-10 rounded-xl bg-[#A3E635]/20 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635] flex-shrink-0">
-                    <Trophy className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{ui.stat_courts}</p>
-                    <p className="text-[11px] text-blue-200 font-semibold">
-                      {ui.stat_courts_sub}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
-                  <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-white flex-shrink-0">
-                    <Clock className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{ui.stat_hours}</p>
-                    <p className="text-[11px] text-blue-200 font-semibold">
-                      {ui.stat_hours_sub}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
-                  <div className="w-10 h-10 rounded-xl bg-[#A3E635]/20 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635] flex-shrink-0">
-                    <Wind className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{ui.stat_climate}</p>
-                    <p className="text-[11px] text-blue-200 font-semibold">
-                      {ui.stat_climate_sub}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
-                  <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-white flex-shrink-0">
-                    <MapPin className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{ui.stat_parking}</p>
-                    <p className="text-[11px] text-blue-200 font-semibold">
-                      {ui.stat_parking_sub}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </header>
-
-          <section className="max-w-7xl mx-auto px-6 py-12">
-            <div className="mb-8 text-center max-w-xl mx-auto space-y-1.5">
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                {ui.section_explore}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 font-medium">
-                {ui.section_explore_sub}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {courts.map((court) => (
-                <div
-                  key={court.id}
-                  className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden hover:shadow-xl transition duration-300 flex flex-col group"
-                >
-                  <div className="relative h-48 bg-slate-200 overflow-hidden">
-                    <img
-                      src={court.image}
-                      alt={court.name[lang]}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
-
-                    <div className="absolute top-3 left-3 right-3 flex justify-between items-center z-10">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${court.badgeBg} backdrop-blur-md shadow-sm`}
-                      >
-                        {court.tag}
-                      </span>
-                    </div>
-
-                    <div className="absolute bottom-3 left-4 right-4 z-10 text-white">
-                      <p className="text-[11px] font-semibold text-slate-300 drop-shadow">
-                        {ui.pickleball_court}
-                      </p>
-                      <p className="text-lg font-extrabold tracking-tight drop-shadow-md">
-                        {court.shortName}
-                      </p>
-                    </div>
+              <div className="max-w-7xl mx-auto relative z-10">
+                <div className="max-w-3xl mx-auto text-center space-y-4">
+                  <div className="inline-flex items-center space-x-2 bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold text-[#A3E635] shadow-md">
+                    <Zap className="w-3.5 h-3.5 text-[#A3E635] fill-[#A3E635]" />
+                    <span>{ui.tagline}</span>
                   </div>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm sm:text-base">
-                        {court.name[lang]}
-                      </h4>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed font-medium min-h-[2.5rem]">
-                        {court.description[lang]}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => setDetailModalCourt(court)}
-                        className="inline-flex items-center space-x-1 text-xs font-bold text-slate-500 hover:text-[#2563EB] transition cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{ui.btn_view_photo}</span>
-                      </button>
-
-                      <button
-                        onClick={() => goToBookingPage(court.id)}
-                        className="px-3.5 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-xs font-bold transition shadow-sm cursor-pointer inline-flex items-center space-x-1.5 whitespace-nowrap"
-                      >
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span>{ui.btn_book_this}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {currentPage === 'my-bookings' && (
-        <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 animate-in fade-in duration-300">
-          <div className="flex items-center mb-8 pb-6 border-b border-slate-200">
-            <button
-              onClick={goToHomePage}
-              className="inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{lang === 'zh' ? '返回主页' : lang === 'ms' ? 'Kembali' : 'Back'}</span>
-            </button>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 ml-4">
-              {lang === 'zh' ? '我的预订记录' : lang === 'ms' ? 'Sejarah Tempahan Saya' : 'My Bookings'}
-            </h2>
-          </div>
-
-          {loadingBookings ? (
-            <div className="text-center py-20 text-slate-500 font-bold">Loading...</div>
-          ) : userBookings.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm">
-              <List className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <p className="text-lg font-bold text-slate-500">
-                {lang === 'zh' ? '您还没有任何预订记录' : lang === 'ms' ? 'Anda belum mempunyai sebarang tempahan' : 'You have no bookings yet.'}
-              </p>
-              <button onClick={() => goToBookingPage(1)} className="mt-6 px-6 py-3 bg-[#2563EB] text-white rounded-full font-bold cursor-pointer hover:bg-blue-700 transition">
-                {lang === 'zh' ? '立即预订' : lang === 'ms' ? 'Tempah Sekarang' : 'Book Now'}
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {userBookings.map((booking) => {
-                const groupedSlots = {};
-                booking.slots.forEach(slot => {
-                  const [cId, h] = slot.split('-');
-                  if (!groupedSlots[cId]) groupedSlots[cId] = [];
-                  groupedSlots[cId].push(parseInt(h));
-                });
-
-                const formattedSlots = Object.keys(groupedSlots).map(cId => {
-                  const hours = groupedSlots[cId].sort((a, b) => a - b);
-                  let ranges = [];
-                  let start = hours[0];
-                  let prev = hours[0];
-                  for (let i = 1; i < hours.length; i++) {
-                    if (hours[i] === prev + 1) {
-                      prev = hours[i];
-                    } else {
-                      ranges.push({ start, end: prev });
-                      start = hours[i];
-                      prev = hours[i];
-                    }
-                  }
-                  ranges.push({ start, end: prev });
-                  const rangeStr = ranges.map(r => `${formatHourPoint(r.start)} - ${formatHourPoint(r.end + 1)}`).join(', ');
-                  const cObj = courts.find(c => c.id === parseInt(cId, 10));
-                  return `Court ${cObj?.shortName || cId}: ${rangeStr}`;
-                }).join(' | ');
-
-                return (
-                  <div
-                    key={booking.id}
-                    className="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row md:items-stretch hover:shadow-md transition"
-                  >
-                    <div className={`w-full md:w-2 h-2 md:h-auto ${
-                      booking.status === 'confirmed' ? 'bg-emerald-500' :
-                      booking.status === 'pending' ? 'bg-amber-400' :
-                      'bg-slate-300'
-                    }`}></div>
-
-                    <div className="flex-1 p-5 sm:p-6 flex flex-col md:flex-row justify-between gap-6">
-
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-3 mb-1">
-                          <span className="font-mono font-black text-xl text-slate-800 tracking-tight">{booking.booking_id}</span>
-                          <span className={`px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wider ${
-                            booking.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' :
-                            booking.status === 'pending' ? 'bg-amber-100 text-amber-700' :
-                            'bg-slate-100 text-slate-500'
-                          }`}>
-                            {booking.status}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-slate-700 font-semibold bg-slate-50 w-fit px-3 py-1.5 rounded-lg border border-slate-100">
-                          <Calendar className="w-4 h-4 text-[#2563EB]" />
-                          <span>{booking.booking_date}</span>
-                        </div>
-
-                        <div className="flex items-start gap-2 text-slate-600 font-medium">
-                          <Clock className="w-4 h-4 text-slate-400 mt-1 flex-shrink-0" />
-                          <span className="leading-relaxed text-sm">{formattedSlots}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col justify-center items-start md:items-end gap-3 md:pl-6 md:border-l border-slate-100">
-                        <div className="text-right">
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total Amount</p>
-                          <p className="text-3xl font-black text-[#2563EB]">RM {booking.total_price}</p>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 w-full md:w-auto mt-2">
-                          <button
-                            onClick={() => handleShareBooking(booking)}
-                            className="px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#2563EB] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-blue-200"
-                            title="Share Booking"
-                          >
-                            <Share2 className="w-4 h-4" />
-                            <span>{lang === 'zh' ? '分享' : lang === 'ms' ? 'Kongsi' : 'Share'}</span>
-                          </button>
-
-                          {['pending', 'confirmed'].includes(booking.status) && (
-                            <>
-                              <button
-                                onClick={() => handleOpenExtendModal(booking)}
-                                className="flex-1 md:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
-                              >
-                                <Clock className="w-4 h-4" />
-                                {lang === 'zh' ? '延长' : lang === 'ms' ? 'Lanjut' : 'Extend'}
-                              </button>
-
-                              <button
-                                onClick={() => setSelectedCancelBooking(booking)}
-                                className="flex-1 md:flex-none px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-rose-200 shadow-sm"
-                              >
-                                <X className="w-4 h-4" />
-                                {lang === 'zh' ? '取消' : lang === 'ms' ? 'Batal' : 'Cancel'}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </main>
-      )}
-
-      {currentPage === 'booking' && (
-        <main className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-10 animate-in fade-in duration-300 print-hidden">
-
-          {bookingStep === 1 && (
-            <div className="max-w-3xl mx-auto animate-in slide-in-from-right-4 duration-300">
-              <div className="relative mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
-                <button
-                  onClick={goToHomePage}
-                  className="absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span className="hidden sm:inline">{ui.btn_back_showcase}</span>
-                </button>
-
-                <div className="text-center px-4">
-                  <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
-                    {ui.booking_title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                    {ui.booking_sub}
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl p-4 sm:p-7 shadow-sm border border-slate-200 mb-8">
-                <div className="flex justify-between items-center mb-4 sm:mb-6 flex-wrap gap-3">
-                  <h2 className="text-sm font-bold text-slate-800 flex items-center space-x-2.5">
-                    <Calendar className="w-5 h-5 text-[#2563EB]" />
-                    <span className="text-base sm:text-lg">
-                      {t.label_select_date || 'Select Date'}
+                  <h2 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-white drop-shadow-2xl">
+                    <span>{ui.hero_title_1}</span>
+                    <span className="text-[#A3E635] block sm:inline sm:ml-2.5">
+                      {ui.hero_title_2}
                     </span>
                   </h2>
-                  <input
-                    type="date"
-                    value={selectedDate}
-                    min={getLocalDateStr()}
-                    onChange={(e) => {
-                      const newDateStr = e.target.value;
-                      setSelectedDate(newDateStr);
 
-                      const today = parseLocalDate(getLocalDateStr());
-                      const selected = parseLocalDate(newDateStr);
-                      const daysFromToday = Math.round((selected - today) / 86400000);
-
-                      if (daysFromToday >= 0 && daysFromToday < 7) {
-                        setBaseDateStr(getLocalDateStr());
-                      } else {
-                        const d = new Date(selected);
-                        d.setDate(d.getDate() - 3);
-                        setBaseDateStr(getLocalDateStr(d));
-                      }
-                    }}
-                    className="text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 sm:px-4 py-2 font-bold text-slate-700 focus:outline-none cursor-pointer"
-                  />
-                </div>
-
-                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3">
-                  {dynamicSevenDays.map((d) => {
-                    const isSelected = selectedDate === d.isoDate;
-                    return (
-                      <button
-                        key={d.isoDate}
-                        onClick={() => setSelectedDate(d.isoDate)}
-                        className={`py-2.5 sm:py-3.5 px-1 sm:px-2 rounded-2xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-md scale-[1.02]'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-200'
-                        }`}
-                      >
-                        <span
-                          className={`text-[10px] sm:text-[11px] font-bold ${
-                            isSelected ? 'text-blue-100' : 'text-slate-400'
-                          }`}
-                        >
-                          {d.dayName}
-                        </span>
-                        <span className="text-sm sm:text-base font-bold mt-1">{d.monthDay}</span>
-                        <span
-                          className={`text-[9px] sm:text-[10px] font-black mt-1 ${
-                            isSelected
-                              ? 'text-blue-100'
-                              : d.isWeekend
-                              ? 'text-amber-600'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          RM {d.startingPrice}+
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  setBookingStep(2);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="w-full py-4 bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.98] text-white rounded-full text-base font-black shadow-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{ui.btn_next_time}</span>
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-          )}
-
-          {bookingStep === 2 && (
-            <div className="animate-in slide-in-from-left-4 duration-300">
-              <div className="relative mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
-                <button
-                  onClick={() => {
-                    setBookingStep(1);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span className="hidden sm:inline">{ui.btn_back_date}</span>
-                </button>
-
-                <div className="text-center px-4">
-                  <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
-                    {ui.booking_title_step2}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                    {ui.booking_sub_step2}
+                  <p className="text-xs sm:text-sm md:text-base text-blue-50 font-medium leading-relaxed max-w-2xl mx-auto drop-shadow-lg">
+                    {ui.hero_desc}
                   </p>
+
+                  <div className="pt-1 flex justify-center">
+                    <button
+                      onClick={() => goToBookingPage(1)}
+                      className="px-7 py-2.5 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 font-extrabold text-xs sm:text-sm rounded-full shadow-xl transition transform active:scale-95 flex items-center space-x-2 cursor-pointer"
+                    >
+                      <span>{ui.btn_book_now_hero}</span>
+                      <ChevronRight className="w-4 h-4 stroke-[3]" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-8 max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                  <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
+                    <div className="w-10 h-10 rounded-xl bg-[#A3E635]/20 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635] flex-shrink-0">
+                      <Trophy className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-white">{ui.stat_courts}</p>
+                      <p className="text-[11px] text-blue-200 font-semibold">
+                        {ui.stat_courts_sub}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
+                    <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-white flex-shrink-0">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-white">{ui.stat_hours}</p>
+                      <p className="text-[11px] text-blue-200 font-semibold">
+                        {ui.stat_hours_sub}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
+                    <div className="w-10 h-10 rounded-xl bg-[#A3E635]/20 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635] flex-shrink-0">
+                      <Wind className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-white">{ui.stat_climate}</p>
+                      <p className="text-[11px] text-blue-200 font-semibold">
+                        {ui.stat_climate_sub}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-lg flex items-center space-x-3.5 hover:bg-white/20 transition">
+                    <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-white flex-shrink-0">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-white">{ui.stat_parking}</p>
+                      <p className="text-[11px] text-blue-200 font-semibold">
+                        {ui.stat_parking_sub}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </header>
 
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8">
-                <div className="space-y-6 sm:space-y-8 min-w-0">
-                  <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
+            <section className="max-w-7xl mx-auto px-6 py-12">
+              <div className="mb-8 text-center max-w-xl mx-auto space-y-1.5">
+                <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  {ui.section_explore}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                  {ui.section_explore_sub}
+                </p>
+              </div>
 
-                    <div className="flex items-center space-x-1.5 bg-slate-200/80 p-1.5 rounded-full border border-slate-300/80 flex-wrap">
-                      {courts.map((court) => {
-                        const count = courtSelectedCount(court.id);
-                        const isActive = activeCourtId === court.id;
-                        return (
-                          <button
-                            key={court.id}
-                            onClick={() => setActiveCourtId(court.id)}
-                            className={`relative px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center space-x-1 sm:space-x-2 ${
-                              isActive
-                                ? 'bg-[#2563EB] text-white shadow-sm'
-                                : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            <span>
-                              {ui.court} {court.shortName}
-                            </span>
-                            {count > 0 && (
-                              <span
-                                className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                                  isActive
-                                    ? 'bg-white text-[#2563EB]'
-                                    : 'bg-[#2563EB] text-white'
-                                }`}
-                              >
-                                {count}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {courts.map((court) => (
+                  <div
+                    key={court.id}
+                    className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden hover:shadow-xl transition duration-300 flex flex-col group"
+                  >
+                    <div className="relative h-48 bg-slate-200 overflow-hidden">
+                      <img
+                        src={court.image}
+                        alt={court.name[lang]}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
 
-                    <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm font-bold text-slate-600 flex-wrap">
-                      <div className="flex items-center space-x-2">
-                        <span className="w-4 h-4 rounded-md bg-emerald-50/40 border-2 border-emerald-400/80 shadow-sm"></span>
-                        <span>{ui.status_available}</span>
+                      <div className="absolute top-3 left-3 right-3 flex justify-between items-center z-10">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${court.badgeBg} backdrop-blur-md shadow-sm`}
+                        >
+                          {court.tag}
+                        </span>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="w-4 h-4 rounded-md bg-[#2563EB] shadow-md"></span>
-                        <span>{ui.status_selected}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="w-4 h-4 rounded-md bg-slate-200 border border-slate-300"></span>
-                        <span>{ui.status_booked}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="w-4 h-4 rounded-md bg-orange-100 border-2 border-orange-400"></span>
-                        <span>{ui.status_maintenance}</span>
+
+                      <div className="absolute bottom-3 left-4 right-4 z-10 text-white">
+                        <p className="text-[11px] font-semibold text-slate-300 drop-shadow">
+                          {ui.pickleball_court}
+                        </p>
+                        <p className="text-lg font-extrabold tracking-tight drop-shadow-md">
+                          {court.shortName}
+                        </p>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="bg-white rounded-3xl shadow-lg ring-4 ring-blue-500/10 overflow-hidden transition-all">
-                    <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-7 py-4 sm:py-5 flex justify-between items-center flex-wrap gap-2 sm:gap-3 shadow-md">
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div>
-                        <div className="flex items-center space-x-2 sm:space-x-2.5">
-                          <div className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#A3E635] text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-sm flex items-center space-x-1">
-                            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-slate-950" />
-                            <span>Step 2</span>
-                          </div>
-                          <h3 className="font-black text-base sm:text-lg text-white tracking-wide">
-                            {activeCourt.name[lang]}
-                          </h3>
-                        </div>
-                        <p className="text-[11px] sm:text-xs text-blue-100 font-medium mt-1">
-                          {ui.step_select_time_sub}
+                        <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                          {court.name[lang]}
+                        </h4>
+                        <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed font-medium min-h-[2.5rem]">
+                          {court.description[lang]}
                         </p>
                       </div>
 
-                      <span className="px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold border bg-white/10 text-white border-white/20 backdrop-blur-md">
-                        {activeCourt.tag}
-                      </span>
-                    </div>
-
-                    {loadingAvailability ? (
-                      <div className="p-4 sm:p-7 space-y-5 sm:space-y-7">
-                        {[0, 1, 2].map((g) => (
-                          <div key={g}>
-                            <div className="h-5 w-40 bg-slate-200 rounded animate-pulse mb-4"></div>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                              {[0, 1, 2, 3, 4, 5].map((i) => (
-                                <div
-                                  key={i}
-                                  className="h-20 bg-slate-100 rounded-xl animate-pulse"
-                                ></div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="p-4 sm:p-7 space-y-6 sm:space-y-8 bg-slate-50/50">
-                        {TIME_GROUPS.map((group) => (
-                          <div
-                            key={group.key}
-                            className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm"
-                          >
-                            <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-100">
-                              <div className="flex items-center space-x-2 sm:space-x-3">
-                                <div className={`p-1.5 sm:p-2 rounded-xl border ${group.iconBg} shadow-sm`}>
-                                  {group.icon}
-                                </div>
-                                <div>
-                                  <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
-                                    {group.label[lang]}
-                                  </h4>
-                                  <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">
-                                    {formatHourPoint(group.hours[0])} –{' '}
-                                    {formatHourPoint(group.hours[group.hours.length - 1] + 1)}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3.5">
-                              {group.hours.map((hour) => {
-                                const booked = isSlotBooked(activeCourt.id, hour);
-                                const blocked = isSlotBlocked(activeCourt.id, hour);
-                                const past = isSlotPast(hour);
-                                const isSelected = selectedSlots.includes(
-                                  `${activeCourt.id}-${hour}`
-                                );
-                                const price = getSlotPrice(selectedDate, hour);
-                                const isPeak = hour >= PRICING.peakHour.from;
-                                const disabled = booked || past || blocked;
-                                const blockReason = blocked
-                                  ? getBlockReason(activeCourt.id, hour)
-                                  : '';
-
-                                return (
-                                  <button
-                                    key={hour}
-                                    disabled={disabled}
-                                    onClick={() => handleSlotClick(activeCourt.id, hour)}
-                                    title={blocked ? blockReason : ''}
-                                    className={`relative py-2.5 sm:py-3.5 px-2 sm:px-3 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex flex-col items-center justify-center border-2 cursor-pointer group ${
-                                      booked
-                                        ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
-                                        : blocked
-                                        ? 'bg-orange-50 border-orange-300 text-orange-800 cursor-not-allowed'
-                                        : past
-                                        ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
-                                        : isSelected
-                                        ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xl shadow-blue-500/30 scale-[1.02] ring-4 ring-blue-500/20'
-                                        : 'bg-emerald-50/40 border-emerald-400/80 hover:border-emerald-500 text-slate-800 hover:bg-emerald-100/60 shadow-sm hover:shadow-md hover:-translate-y-0.5'
-                                    }`}
-                                  >
-                                    {isPeak && !disabled && (
-                                      <span
-                                        className={`absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm ${
-                                          isSelected
-                                            ? 'bg-[#A3E635] text-slate-950'
-                                            : 'bg-rose-500 text-white'
-                                        }`}
-                                      >
-                                        PEAK
-                                      </span>
-                                    )}
-
-                                    {past && !booked && !blocked && (
-                                      <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-slate-200 text-slate-500">
-                                        {lang === 'zh' ? '已过' : lang === 'ms' ? 'TAMAT' : 'PAST'}
-                                      </span>
-                                    )}
-
-                                    {blocked && (
-                                      <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-orange-500 text-white">
-                                        {ui.maint_label}
-                                      </span>
-                                    )}
-
-                                    <div className="flex items-center space-x-1 sm:space-x-1.5 my-0.5">
-                                      {booked ? (
-                                        <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
-                                      ) : blocked ? (
-                                        <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600 flex-shrink-0" />
-                                      ) : past ? (
-                                        <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 flex-shrink-0" />
-                                      ) : isSelected ? (
-                                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[3] flex-shrink-0" />
-                                      ) : (
-                                        <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 group-hover:scale-110 transition flex-shrink-0" />
-                                      )}
-                                      <span
-                                        className={`tracking-tight text-[10px] sm:text-sm font-extrabold ${
-                                          booked ? 'line-through' : ''
-                                        }`}
-                                      >
-                                        {formatFullTimeRange(hour)}
-                                      </span>
-                                    </div>
-
-                                    {blocked && blockReason && (
-                                      <span className="text-[9px] sm:text-[10px] text-orange-700 font-bold mt-0.5 line-clamp-1 max-w-full px-1">
-                                        {blockReason}
-                                      </span>
-                                    )}
-
-                                    <span
-                                      className={`text-[10px] sm:text-xs font-black mt-1 px-2 sm:px-2.5 py-0.5 rounded-full ${
-                                        isSelected
-                                          ? 'bg-white/20 text-white'
-                                          : booked || past
-                                          ? 'text-slate-400'
-                                          : blocked
-                                          ? 'bg-orange-100 text-orange-800'
-                                          : 'bg-emerald-100 text-emerald-800 font-extrabold'
-                                      }`}
-                                    >
-                                      RM {price}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <aside className="lg:col-span-1">
-                  <div className="lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
-                    <div className="flex items-center space-x-2.5 pb-4 border-b border-slate-100">
-                      <ShoppingBag className="w-5 h-5 text-[#2563EB]" />
-                      <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">
-                        {ui.summary_title}
-                      </h3>
-                    </div>
-
-                    {selectedSlots.length === 0 ? (
-                      <div className="text-center py-10">
-                        <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
-                          <ShoppingBag className="w-7 h-7 text-slate-300" />
-                        </div>
-                        <p className="text-sm text-slate-400 font-semibold">
-                          {ui.summary_empty}
-                        </p>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
-                          {selectedSlots.map((slotKey) => {
-                            const [courtId, hourStr] = slotKey.split('-');
-                            const hour = parseInt(hourStr, 10);
-                            const courtObj = courts.find(
-                              (c) => c.id === parseInt(courtId, 10)
-                            );
-                            const slotPrice = getSlotPrice(selectedDate, hour);
-                            return (
-                              <div
-                                key={slotKey}
-                                className="flex justify-between items-center text-sm bg-slate-50 p-3 rounded-xl border border-slate-200"
-                              >
-                                <div>
-                                  <p className="font-bold text-slate-800">
-                                    {ui.court} {courtObj?.shortName}
-                                  </p>
-                                  <p className="text-slate-500 text-xs mt-0.5">
-                                    {formatFullTimeRange(hour)}
-                                  </p>
-                                </div>
-                                <div className="flex items-center space-x-2.5">
-                                  <span className="font-black text-[#2563EB] text-sm">
-                                    RM {slotPrice}
-                                  </span>
-                                  <button
-                                    onClick={() =>
-                                      handleSlotClick(parseInt(courtId, 10), hour)
-                                    }
-                                    className="text-slate-400 hover:text-rose-500 cursor-pointer"
-                                    title="Remove"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <div className="pt-4 border-t border-slate-200 flex justify-between items-center">
-                          <span className="text-sm font-bold text-slate-600 uppercase tracking-wider">
-                            {ui.summary_total}
-                          </span>
-                          <span className="text-3xl font-black text-[#2563EB]">
-                            RM {totalPrice}
-                          </span>
-                        </div>
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button
+                          onClick={() => setDetailModalCourt(court)}
+                          className="inline-flex items-center space-x-1 text-xs font-bold text-slate-500 hover:text-[#2563EB] transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>{ui.btn_view_photo}</span>
+                        </button>
 
                         <button
-                          onClick={handleCheckoutClick}
-                          className="w-full py-4 bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white rounded-full text-base font-black shadow-md transition cursor-pointer"
+                          onClick={() => goToBookingPage(court.id)}
+                          className="px-3.5 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-xs font-bold transition shadow-sm cursor-pointer inline-flex items-center space-x-1.5 whitespace-nowrap"
                         >
-                          {t.btn_book_now}
+                          <Calendar className="w-3.5 h-3.5" />
+                          <span>{ui.btn_book_this}</span>
                         </button>
-                      </>
-                    )}
+                      </div>
+                    </div>
                   </div>
-                </aside>
+                ))}
               </div>
-            </div>
-          )}
-        </main>
-      )}
+            </section>
+          </div>
+        )}
 
-      {currentPage === 'admin' && (
-        <AdminPage onBack={goToHomePage} lang={lang} />
-      )}
+        {currentPage === 'my-bookings' && (
+          <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 animate-in fade-in duration-300">
+            <div className="flex items-center mb-8 pb-6 border-b border-slate-200">
+              <button
+                onClick={goToHomePage}
+                className="inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{lang === 'zh' ? '返回主页' : lang === 'ms' ? 'Kembali' : 'Back'}</span>
+              </button>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 ml-4">
+                {lang === 'zh' ? '我的预订记录' : lang === 'ms' ? 'Sejarah Tempahan Saya' : 'My Bookings'}
+              </h2>
+            </div>
+
+            {loadingBookings ? (
+              <div className="text-center py-20 text-slate-500 font-bold">Loading...</div>
+            ) : userBookings.length === 0 ? (
+              <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm">
+                <List className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                <p className="text-lg font-bold text-slate-500">
+                  {lang === 'zh' ? '您还没有任何预订记录' : lang === 'ms' ? 'Anda belum mempunyai sebarang tempahan' : 'You have no bookings yet.'}
+                </p>
+                <button onClick={() => goToBookingPage(1)} className="mt-6 px-6 py-3 bg-[#2563EB] text-white rounded-full font-bold cursor-pointer hover:bg-blue-700 transition">
+                  {lang === 'zh' ? '立即预订' : lang === 'ms' ? 'Tempah Sekarang' : 'Book Now'}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {userBookings.map((booking) => {
+                  const groupedSlots = {};
+                  booking.slots.forEach(slot => {
+                    const [cId, h] = slot.split('-');
+                    if (!groupedSlots[cId]) groupedSlots[cId] = [];
+                    groupedSlots[cId].push(parseInt(h));
+                  });
+
+                  const formattedSlots = Object.keys(groupedSlots).map(cId => {
+                    const hours = groupedSlots[cId].sort((a, b) => a - b);
+                    let ranges = [];
+                    let start = hours[0];
+                    let prev = hours[0];
+                    for (let i = 1; i < hours.length; i++) {
+                      if (hours[i] === prev + 1) {
+                        prev = hours[i];
+                      } else {
+                        ranges.push({ start, end: prev });
+                        start = hours[i];
+                        prev = hours[i];
+                      }
+                    }
+                    ranges.push({ start, end: prev });
+                    const rangeStr = ranges.map(r => `${formatHourPoint(r.start)} - ${formatHourPoint(r.end + 1)}`).join(', ');
+                    const cObj = courts.find(c => c.id === parseInt(cId, 10));
+                    return `Court ${cObj?.shortName || cId}: ${rangeStr}`;
+                  }).join(' | ');
+
+                  return (
+                    <div
+                      key={booking.id}
+                      className="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row md:items-stretch hover:shadow-md transition"
+                    >
+                      <div className={`w-full md:w-2 h-2 md:h-auto ${
+                        booking.status === 'confirmed' ? 'bg-emerald-500' :
+                        booking.status === 'pending' ? 'bg-amber-400' :
+                        'bg-slate-300'
+                      }`}></div>
+
+                      <div className="flex-1 p-5 sm:p-6 flex flex-col md:flex-row justify-between gap-6">
+
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-3 mb-1">
+                            <span className="font-mono font-black text-xl text-slate-800 tracking-tight">{booking.booking_id}</span>
+                            <span className={`px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wider ${
+                              booking.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' :
+                              booking.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                              'bg-slate-100 text-slate-500'
+                            }`}>
+                              {booking.status}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2 text-slate-700 font-semibold bg-slate-50 w-fit px-3 py-1.5 rounded-lg border border-slate-100">
+                            <Calendar className="w-4 h-4 text-[#2563EB]" />
+                            <span>{booking.booking_date}</span>
+                          </div>
+
+                          <div className="flex items-start gap-2 text-slate-600 font-medium">
+                            <Clock className="w-4 h-4 text-slate-400 mt-1 flex-shrink-0" />
+                            <span className="leading-relaxed text-sm">{formattedSlots}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col justify-center items-start md:items-end gap-3 md:pl-6 md:border-l border-slate-100">
+                          <div className="text-right">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total Amount</p>
+                            <p className="text-3xl font-black text-[#2563EB]">RM {booking.total_price}</p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2 w-full md:w-auto mt-2">
+                            <button
+                              onClick={() => handleShareBooking(booking)}
+                              className="px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#2563EB] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-blue-200"
+                              title="Share Booking"
+                            >
+                              <Share2 className="w-4 h-4" />
+                              <span>{lang === 'zh' ? '分享' : lang === 'ms' ? 'Kongsi' : 'Share'}</span>
+                            </button>
+
+                            <button
+                              onClick={() => setCompletedBooking(booking)}
+                              className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
+                              title="View Receipt & Invoice"
+                            >
+                              <Download className="w-4 h-4" />
+                              <span>{lang === 'zh' ? '收据/发票' : lang === 'ms' ? 'Invois' : 'Invoice'}</span>
+                            </button>
+
+                            <a
+                              href={VENUE_INFO.mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
+                              title="Open in Google Maps"
+                            >
+                              <MapPin className="w-4 h-4 text-[#2563EB]" />
+                              <span>{lang === 'zh' ? '导航' : lang === 'ms' ? 'Lokasi' : 'Map'}</span>
+                            </a>
+
+                            {['pending', 'confirmed'].includes(booking.status) && (
+                              <>
+                                <button
+                                  onClick={() => handleOpenExtendModal(booking)}
+                                  className="flex-1 md:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
+                                >
+                                  <Clock className="w-4 h-4" />
+                                  {lang === 'zh' ? '延长' : lang === 'ms' ? 'Lanjut' : 'Extend'}
+                                </button>
+
+                                <button
+                                  onClick={() => setSelectedCancelBooking(booking)}
+                                  className="flex-1 md:flex-none px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-rose-200 shadow-sm"
+                                >
+                                  <X className="w-4 h-4" />
+                                  {lang === 'zh' ? '取消' : lang === 'ms' ? 'Batal' : 'Cancel'}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+        )}
+
+        {currentPage === 'booking' && (
+          <main className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-10 animate-in fade-in duration-300 print-hidden">
+
+            {bookingStep === 1 && (
+              <div className="max-w-3xl mx-auto animate-in slide-in-from-right-4 duration-300">
+                <div className="relative mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
+                  <button
+                    onClick={goToHomePage}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span className="hidden sm:inline">{ui.btn_back_showcase}</span>
+                  </button>
+
+                  <div className="text-center px-4">
+                    <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                      {ui.booking_title}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+                      {ui.booking_sub}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 sm:p-7 shadow-sm border border-slate-200 mb-8">
+                  <div className="flex justify-between items-center mb-4 sm:mb-6 flex-wrap gap-3">
+                    <h2 className="text-sm font-bold text-slate-800 flex items-center space-x-2.5">
+                      <Calendar className="w-5 h-5 text-[#2563EB]" />
+                      <span className="text-base sm:text-lg">
+                        {t.label_select_date || 'Select Date'}
+                      </span>
+                    </h2>
+                    <input
+                      type="date"
+                      value={selectedDate}
+                      min={getLocalDateStr()}
+                      onChange={(e) => {
+                        const newDateStr = e.target.value;
+                        setSelectedDate(newDateStr);
+
+                        const today = parseLocalDate(getLocalDateStr());
+                        const selected = parseLocalDate(newDateStr);
+                        const daysFromToday = Math.round((selected - today) / 86400000);
+
+                        if (daysFromToday >= 0 && daysFromToday < 7) {
+                          setBaseDateStr(getLocalDateStr());
+                        } else {
+                          const d = new Date(selected);
+                          d.setDate(d.getDate() - 3);
+                          setBaseDateStr(getLocalDateStr(d));
+                        }
+                      }}
+                      className="text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 sm:px-4 py-2 font-bold text-slate-700 focus:outline-none cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3">
+                    {dynamicSevenDays.map((d) => {
+                      const isSelected = selectedDate === d.isoDate;
+                      return (
+                        <button
+                          key={d.isoDate}
+                          onClick={() => setSelectedDate(d.isoDate)}
+                          className={`py-2.5 sm:py-3.5 px-1 sm:px-2 rounded-2xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-md scale-[1.02]'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-200'
+                          }`}
+                        >
+                          <span
+                            className={`text-[10px] sm:text-[11px] font-bold ${
+                              isSelected ? 'text-blue-100' : 'text-slate-400'
+                            }`}
+                          >
+                            {d.dayName}
+                          </span>
+                          <span className="text-sm sm:text-base font-bold mt-1">{d.monthDay}</span>
+                          <span
+                            className={`text-[9px] sm:text-[10px] font-black mt-1 ${
+                              isSelected
+                                ? 'text-blue-100'
+                                : d.isWeekend
+                                ? 'text-amber-600'
+                                : 'text-slate-400'
+                            }`}
+                          >
+                            RM {d.startingPrice}+
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setBookingStep(2);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full py-4 bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.98] text-white rounded-full text-base font-black shadow-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>{ui.btn_next_time}</span>
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+
+            {bookingStep === 2 && (
+              <div className="animate-in slide-in-from-left-4 duration-300">
+                <div className="relative mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
+                  <button
+                    onClick={() => {
+                      setBookingStep(1);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span className="hidden sm:inline">{ui.btn_back_date}</span>
+                  </button>
+
+                  <div className="text-center px-4">
+                    <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                      {ui.booking_title_step2}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+                      {ui.booking_sub_step2}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8">
+                  <div className="space-y-6 sm:space-y-8 min-w-0">
+                    <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
+
+                      <div className="flex items-center space-x-1.5 bg-slate-200/80 p-1.5 rounded-full border border-slate-300/80 flex-wrap">
+                        {courts.map((court) => {
+                          const count = courtSelectedCount(court.id);
+                          const isActive = activeCourtId === court.id;
+                          return (
+                            <button
+                              key={court.id}
+                              onClick={() => setActiveCourtId(court.id)}
+                              className={`relative px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center space-x-1 sm:space-x-2 ${
+                                isActive
+                                  ? 'bg-[#2563EB] text-white shadow-sm'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              <span>
+                                {ui.court} {court.shortName}
+                              </span>
+                              {count > 0 && (
+                                <span
+                                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
+                                    isActive
+                                      ? 'bg-white text-[#2563EB]'
+                                      : 'bg-[#2563EB] text-white'
+                                  }`}
+                                >
+                                  {count}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm font-bold text-slate-600 flex-wrap">
+                        <div className="flex items-center space-x-2">
+                          <span className="w-4 h-4 rounded-md bg-emerald-50/40 border-2 border-emerald-400/80 shadow-sm"></span>
+                          <span>{ui.status_available}</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <span className="w-4 h-4 rounded-md bg-[#2563EB] shadow-md"></span>
+                          <span>{ui.status_selected}</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <span className="w-4 h-4 rounded-md bg-slate-200 border border-slate-300"></span>
+                          <span>{ui.status_booked}</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <span className="w-4 h-4 rounded-md bg-orange-100 border-2 border-orange-400"></span>
+                          <span>{ui.status_maintenance}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-3xl shadow-lg ring-4 ring-blue-500/10 overflow-hidden transition-all">
+                      <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-7 py-4 sm:py-5 flex justify-between items-center flex-wrap gap-2 sm:gap-3 shadow-md">
+                        <div>
+                          <div className="flex items-center space-x-2 sm:space-x-2.5">
+                            <div className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#A3E635] text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-sm flex items-center space-x-1">
+                              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-slate-950" />
+                              <span>Step 2</span>
+                            </div>
+                            <h3 className="font-black text-base sm:text-lg text-white tracking-wide">
+                              {activeCourt.name[lang]}
+                            </h3>
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-blue-100 font-medium mt-1">
+                            {ui.step_select_time_sub}
+                          </p>
+                        </div>
+
+                        <span className="px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold border bg-white/10 text-white border-white/20 backdrop-blur-md">
+                          {activeCourt.tag}
+                        </span>
+                      </div>
+
+                      {loadingAvailability ? (
+                        <div className="p-4 sm:p-7 space-y-5 sm:space-y-7">
+                          {[0, 1, 2].map((g) => (
+                            <div key={g}>
+                              <div className="h-5 w-40 bg-slate-200 rounded animate-pulse mb-4"></div>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                {[0, 1, 2, 3, 4, 5].map((i) => (
+                                  <div
+                                    key={i}
+                                    className="h-20 bg-slate-100 rounded-xl animate-pulse"
+                                  ></div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-4 sm:p-7 space-y-6 sm:space-y-8 bg-slate-50/50">
+                          {TIME_GROUPS.map((group) => (
+                            <div
+                              key={group.key}
+                              className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm"
+                            >
+                              <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-100">
+                                <div className="flex items-center space-x-2 sm:space-x-3">
+                                  <div className={`p-1.5 sm:p-2 rounded-xl border ${group.iconBg} shadow-sm`}>
+                                    {group.icon}
+                                  </div>
+                                  <div>
+                                    <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
+                                      {group.label[lang]}
+                                    </h4>
+                                    <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">
+                                      {formatHourPoint(group.hours[0])} –{' '}
+                                      {formatHourPoint(group.hours[group.hours.length - 1] + 1)}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3.5">
+                                {group.hours.map((hour) => {
+                                  const booked = isSlotBooked(activeCourt.id, hour);
+                                  const blocked = isSlotBlocked(activeCourt.id, hour);
+                                  const past = isSlotPast(hour);
+                                  const isSelected = selectedSlots.includes(
+                                    `${activeCourt.id}-${hour}`
+                                  );
+                                  const price = getSlotPrice(selectedDate, hour);
+                                  const isPeak = hour >= PRICING.peakHour.from;
+                                  const disabled = booked || past || blocked;
+                                  const blockReason = blocked
+                                    ? getBlockReason(activeCourt.id, hour)
+                                    : '';
+
+                                  return (
+                                    <button
+                                      key={hour}
+                                      disabled={disabled}
+                                      onClick={() => handleSlotClick(activeCourt.id, hour)}
+                                      title={blocked ? blockReason : ''}
+                                      className={`relative py-2.5 sm:py-3.5 px-2 sm:px-3 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex flex-col items-center justify-center border-2 cursor-pointer group ${
+                                        booked
+                                          ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                                          : blocked
+                                          ? 'bg-orange-50 border-orange-300 text-orange-800 cursor-not-allowed'
+                                          : past
+                                          ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
+                                          : isSelected
+                                          ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xl shadow-blue-500/30 scale-[1.02] ring-4 ring-blue-500/20'
+                                          : 'bg-emerald-50/40 border-emerald-400/80 hover:border-emerald-500 text-slate-800 hover:bg-emerald-100/60 shadow-sm hover:shadow-md hover:-translate-y-0.5'
+                                      }`}
+                                    >
+                                      {isPeak && !disabled && (
+                                        <span
+                                          className={`absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm ${
+                                            isSelected
+                                              ? 'bg-[#A3E635] text-slate-950'
+                                              : 'bg-rose-500 text-white'
+                                          }`}
+                                        >
+                                          PEAK
+                                        </span>
+                                      )}
+
+                                      {past && !booked && !blocked && (
+                                        <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-slate-200 text-slate-500">
+                                          {lang === 'zh' ? '已过' : lang === 'ms' ? 'TAMAT' : 'PAST'}
+                                        </span>
+                                      )}
+
+                                      {blocked && (
+                                        <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-orange-500 text-white">
+                                          {ui.maint_label}
+                                        </span>
+                                      )}
+
+                                      <div className="flex items-center space-x-1 sm:space-x-1.5 my-0.5">
+                                        {booked ? (
+                                          <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
+                                        ) : blocked ? (
+                                          <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600 flex-shrink-0" />
+                                        ) : past ? (
+                                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 flex-shrink-0" />
+                                        ) : isSelected ? (
+                                          <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[3] flex-shrink-0" />
+                                        ) : (
+                                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 group-hover:scale-110 transition flex-shrink-0" />
+                                        )}
+                                        <span
+                                          className={`tracking-tight text-[10px] sm:text-sm font-extrabold ${
+                                            booked ? 'line-through' : ''
+                                          }`}
+                                        >
+                                          {formatFullTimeRange(hour)}
+                                        </span>
+                                      </div>
+
+                                      {blocked && blockReason && (
+                                        <span className="text-[9px] sm:text-[10px] text-orange-700 font-bold mt-0.5 line-clamp-1 max-w-full px-1">
+                                          {blockReason}
+                                        </span>
+                                      )}
+
+                                      <span
+                                        className={`text-[10px] sm:text-xs font-black mt-1 px-2 sm:px-2.5 py-0.5 rounded-full ${
+                                          isSelected
+                                            ? 'bg-white/20 text-white'
+                                            : booked || past
+                                            ? 'text-slate-400'
+                                            : blocked
+                                            ? 'bg-orange-100 text-orange-800'
+                                            : 'bg-emerald-100 text-emerald-800 font-extrabold'
+                                        }`}
+                                      >
+                                        RM {price}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <aside className="lg:col-span-1">
+                    <div className="lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+                      <div className="flex items-center space-x-2.5 pb-4 border-b border-slate-100">
+                        <ShoppingBag className="w-5 h-5 text-[#2563EB]" />
+                        <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">
+                          {ui.summary_title}
+                        </h3>
+                      </div>
+
+                      {selectedSlots.length === 0 ? (
+                        <div className="text-center py-10">
+                          <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
+                            <ShoppingBag className="w-7 h-7 text-slate-300" />
+                          </div>
+                          <p className="text-sm text-slate-400 font-semibold">
+                            {ui.summary_empty}
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                            {selectedSlots.map((slotKey) => {
+                              const [courtId, hourStr] = slotKey.split('-');
+                              const hour = parseInt(hourStr, 10);
+                              const courtObj = courts.find(
+                                (c) => c.id === parseInt(courtId, 10)
+                              );
+                              const slotPrice = getSlotPrice(selectedDate, hour);
+                              return (
+                                <div
+                                  key={slotKey}
+                                  className="flex justify-between items-center text-sm bg-slate-50 p-3 rounded-xl border border-slate-200"
+                                >
+                                  <div>
+                                    <p className="font-bold text-slate-800">
+                                      {ui.court} {courtObj?.shortName}
+                                    </p>
+                                    <p className="text-slate-500 text-xs mt-0.5">
+                                      {formatFullTimeRange(hour)}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center space-x-2.5">
+                                    <span className="font-black text-[#2563EB] text-sm">
+                                      RM {slotPrice}
+                                    </span>
+                                    <button
+                                      onClick={() =>
+                                        handleSlotClick(parseInt(courtId, 10), hour)
+                                      }
+                                      className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                                      title="Remove"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="pt-4 border-t border-slate-200 flex justify-between items-center">
+                            <span className="text-sm font-bold text-slate-600 uppercase tracking-wider">
+                              {ui.summary_total}
+                            </span>
+                            <span className="text-3xl font-black text-[#2563EB]">
+                              RM {totalPrice}
+                            </span>
+                          </div>
+
+                          <button
+                            onClick={handleCheckoutClick}
+                            className="w-full py-4 bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white rounded-full text-base font-black shadow-md transition cursor-pointer"
+                          >
+                            {t.btn_book_now}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </aside>
+                </div>
+              </div>
+            )}
+          </main>
+        )}
+
+        {currentPage === 'admin' && (
+          <AdminPage onBack={goToHomePage} lang={lang} />
+        )}
+      </div>
+
+      {/* 全局页脚：随时查看场馆规则与地图导航 */}
+      <footer className="max-w-7xl w-full mx-auto px-6 pt-10 pb-8 mt-12 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 print-hidden">
+        <div className="text-center sm:text-left">
+          <p className="font-bold text-slate-700">{VENUE_INFO.name}</p>
+          <p className="mt-0.5">{VENUE_INFO.address}</p>
+        </div>
+
+        <div className="flex items-center gap-4 font-bold">
+          <button
+            onClick={() => setIsPolicyModalOpen(true)}
+            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#2563EB] transition cursor-pointer"
+          >
+            <FileText className="w-4 h-4" />
+            <span>
+              {lang === 'zh'
+                ? '场馆规则与退改政策'
+                : lang === 'ms'
+                ? 'Polisi & Peraturan'
+                : 'Centre Policy'}
+            </span>
+          </button>
+
+          <span className="text-slate-300">|</span>
+
+          <a
+            href={VENUE_INFO.mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#2563EB] hover:underline"
+          >
+            <MapPin className="w-4 h-4" />
+            <span>Google Maps</span>
+          </a>
+        </div>
+      </footer>
 
       {selectedSlots.length > 0 && bookingStep === 2 && (
         <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-xl w-[92%] sm:w-[90%] bg-slate-900 text-white p-3 sm:p-4 rounded-3xl shadow-2xl border border-slate-800 transition-all animate-in slide-in-from-bottom-5 duration-300 lg:hidden print-hidden">
