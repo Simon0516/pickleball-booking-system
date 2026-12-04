@@ -78,10 +78,19 @@ const formatHourPoint = (h) => {
 const formatFullTimeRange = (hour) =>
   `${formatHourPoint(hour)} - ${formatHourPoint(hour + 1)}`;
 
-const generateBookingId = () => {
-  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `${dateStr}-${randomStr}`;
+const generateBookingId = async () => {
+  const todayStr = getLocalDateStr();
+  const compactDate = todayStr.replace(/-/g, '');
+
+  const { count, error } = await supabase
+    .from('bookings')
+    .select('id', { count: 'exact', head: true })
+    .like('booking_id', `${compactDate}-%`);
+
+  const nextNum = (!error && typeof count === 'number' ? count : 0) + 1;
+  const runningStr = String(nextNum).padStart(4, '0');
+
+  return `${compactDate}-${runningStr}`;
 };
 
 function Toast({ toast, onClose }) {
@@ -1057,7 +1066,7 @@ function App() {
         .from('receipts')
         .getPublicUrl(fileName);
 
-      const newBookingId = generateBookingId();
+      const newBookingId = await generateBookingId();
 
       const { error: insertError } = await supabase
         .from('bookings')
