@@ -2018,18 +2018,18 @@ function App() {
       </div>
 
       {/* 全局页脚：随时查看场馆规则与地图导航 */}
-      <footer className="max-w-7xl w-full mx-auto px-6 pt-10 pb-8 mt-12 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 print-hidden">
+      <footer className="max-w-7xl w-full mx-auto px-6 pt-8 pb-8 mt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 print-hidden">
         <div className="text-center sm:text-left">
-          <p className="font-bold text-slate-700">{VENUE_INFO.name}</p>
-          <p className="mt-0.5">{VENUE_INFO.address}</p>
+          <p className="text-sm font-extrabold text-slate-800">{VENUE_INFO.name}</p>
+          <p className="text-xs text-slate-500 mt-0.5">{VENUE_INFO.address}</p>
         </div>
 
-        <div className="flex items-center gap-4 font-bold">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={() => setIsPolicyModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#2563EB] transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-sm text-xs sm:text-sm font-bold transition cursor-pointer"
           >
-            <FileText className="w-4 h-4" />
+            <FileText className="w-4 h-4 text-[#2563EB]" />
             <span>
               {lang === 'zh'
                 ? '场馆规则与退改政策'
@@ -2039,13 +2039,11 @@ function App() {
             </span>
           </button>
 
-          <span className="text-slate-300">|</span>
-
           <a
             href={VENUE_INFO.mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[#2563EB] hover:underline"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#2563EB] border border-blue-200 shadow-sm text-xs sm:text-sm font-bold transition"
           >
             <MapPin className="w-4 h-4" />
             <span>Google Maps</span>
