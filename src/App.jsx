@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Globe, Lock, Check, Calendar, Clock, ShieldCheck, User, UserPlus, X,
   ShoppingBag, Upload, CreditCard, ChevronRight, Eye, ArrowLeft, Wind,
-  Trophy, MapPin, Zap, AlertCircle, Sun, Sunrise, Moon, Sparkles, Wrench, Download, List
+  Trophy, MapPin, Zap, AlertCircle, Sun, Sunrise, Moon, Sparkles, Wrench,
+  Download, List, Share2, FileText, ExternalLink
 } from 'lucide-react';
 
 import en from './locales/en.json';
@@ -31,7 +32,7 @@ const PRICING = {
   weekday: 20,
 };
 
-const TOTAL_SLOTS_PER_DAY = 16;
+const TOTAL_SLOTS_PER_DAY = 15;
 
 const TIME_GROUPS = [
   {
@@ -39,7 +40,7 @@ const TIME_GROUPS = [
     icon: <Sunrise className="w-5 h-5 text-amber-500" />,
     iconBg: 'bg-amber-100 border-amber-200',
     label: { en: 'Morning Slots', ms: 'Slot Pagi', zh: '上午场次' },
-    hours: [7, 8, 9, 10, 11],
+    hours: [8, 9, 10, 11],
   },
   {
     key: 'afternoon',
@@ -78,8 +79,8 @@ const formatFullTimeRange = (hour) =>
   `${formatHourPoint(hour)} - ${formatHourPoint(hour + 1)}`;
 
 const generateBookingId = () => {
-  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, ''); 
-  const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase(); 
+  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
   return `${dateStr}-${randomStr}`;
 };
 
@@ -99,7 +100,7 @@ function Toast({ toast, onClose }) {
   };
 
   return (
-    <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[60] animate-in slide-in-from-top-4 duration-300 print:hidden">
+    <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[130] animate-in slide-in-from-top-4 duration-300 print:hidden">
       <div
         className={`flex items-center space-x-3 px-5 py-3 rounded-2xl border shadow-xl ${
           styles[toast.type] || styles.info
@@ -120,7 +121,7 @@ function Toast({ toast, onClose }) {
 }
 
 function App() {
-  const [lang, setLang] = useState('ms'); // 默认 BM
+  const [lang, setLang] = useState(() => localStorage.getItem('app_lang') || 'en');
   const t = translations[lang];
 
   const [currentPage, setCurrentPage] = useState('home');
@@ -129,7 +130,6 @@ function App() {
   const [user, setUser] = useState(null);
   const [, setAuthLoading] = useState(true);
 
-  // 🌟 新增：用来判断用户是否已经有预订记录
   const [hasBookings, setHasBookings] = useState(false);
 
   const [completedBooking, setCompletedBooking] = useState(null);
@@ -169,7 +169,6 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // 🌟 新增：当用户登录时，查询数据库中是否有该用户的订单
   useEffect(() => {
     if (user) {
       supabase
@@ -289,8 +288,8 @@ function App() {
 
     if (diffDays < 2) {
       showToast(
-        lang === 'zh' ? '距离预订日期不足2天，无法退款取消。' : 
-        lang === 'ms' ? 'Tidak boleh membatalkan kurang daripada 2 hari sebelum tarikh tempahan.' : 
+        lang === 'zh' ? '距离预订日期不足2天，无法退款取消。' :
+        lang === 'ms' ? 'Tidak boleh membatalkan kurang daripada 2 hari sebelum tarikh tempahan.' :
         'Cannot cancel less than 2 days before the booking date.',
         'error'
       );
@@ -311,11 +310,10 @@ function App() {
         lang === 'zh' ? '预订已成功取消！' : lang === 'ms' ? 'Tempahan berjaya dibatalkan!' : 'Booking cancelled successfully!',
         'success'
       );
-      
+
       const updatedBookings = userBookings.map(b => b.id === selectedCancelBooking.id ? { ...b, status: 'cancelled' } : b);
       setUserBookings(updatedBookings);
-      
-      // 🌟 如果取消后，所有订单都是已取消状态，隐藏按钮
+
       const activeBookings = updatedBookings.filter(b => b.status !== 'cancelled');
       if (activeBookings.length === 0) {
         setHasBookings(false);
@@ -337,6 +335,185 @@ function App() {
   const [agreedTerms, setAgreedTerms] = useState(false);
 
   const [detailModalCourt, setDetailModalCourt] = useState(null);
+  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
+
+  const [extendTargetBooking, setExtendTargetBooking] = useState(null);
+  const [extendAvailableOptions, setExtendAvailableOptions] = useState([]);
+  const [selectedExtendSlots, setSelectedExtendSlots] = useState([]);
+  const [extendReceiptFile, setExtendReceiptFile] = useState(null);
+  const [submittingExtend, setSubmittingExtend] = useState(false);
+  const [extendError, setExtendError] = useState('');
+
+  const handleOpenExtendModal = async (booking) => {
+    try {
+      const byCourt = {};
+      (booking.slots || []).forEach((s) => {
+        const [cId, h] = s.split('-');
+        if (!byCourt[cId]) byCourt[cId] = [];
+        byCourt[cId].push(parseInt(h, 10));
+      });
+
+      const candidateSlots = [];
+      Object.keys(byCourt).forEach((cId) => {
+        const hours = byCourt[cId].sort((a, b) => a - b);
+        hours.forEach((h) => {
+          const nextHour = h + 1;
+          if (!hours.includes(nextHour) && nextHour <= 22) {
+            candidateSlots.push({ courtId: parseInt(cId, 10), hour: nextHour });
+          }
+        });
+      });
+
+      if (candidateSlots.length === 0) {
+        showToast(
+          lang === 'zh'
+            ? '当前场次已到营业结束时间（11:00 PM），无法继续延长。'
+            : lang === 'ms'
+            ? 'Sesi telah mencapai waktu tamat operasi (11:00 PM).'
+            : 'Session is already at closing time (11:00 PM) and cannot be extended.',
+          'info'
+        );
+        return;
+      }
+
+      const [{ data: dayBookings }, { data: dayBlocks }] = await Promise.all([
+        supabase
+          .from('bookings')
+          .select('slots')
+          .eq('booking_date', booking.booking_date)
+          .in('status', ['pending', 'confirmed', 'completed']),
+        supabase
+          .from('court_blocks')
+          .select('court_id, start_hour, end_hour')
+          .eq('block_date', booking.booking_date),
+      ]);
+
+      const occupiedSet = new Set();
+      (dayBookings || []).forEach((b) => {
+        (b.slots || []).forEach((s) => occupiedSet.add(s));
+      });
+
+      const freeOptions = candidateSlots
+        .filter(({ courtId, hour }) => {
+          const key = `${courtId}-${hour}`;
+          if (occupiedSet.has(key)) return false;
+          const isBlocked = (dayBlocks || []).some(
+            (blk) => blk.court_id === courtId && hour >= blk.start_hour && hour < blk.end_hour
+          );
+          return !isBlocked;
+        })
+        .map(({ courtId, hour }) => ({
+          slotKey: `${courtId}-${hour}`,
+          courtId,
+          hour,
+          price: getSlotPrice(booking.booking_date, hour),
+        }));
+
+      if (freeOptions.length === 0) {
+        showToast(
+          lang === 'zh'
+            ? '紧接的下一小时已被其他球友预订或正在维修，无法延长。'
+            : lang === 'ms'
+            ? 'Slot jam seterusnya telah ditempah atau sedang diselenggara.'
+            : 'The immediate next hour is already booked or under maintenance.',
+          'error'
+        );
+        return;
+      }
+
+      setExtendTargetBooking(booking);
+      setExtendAvailableOptions(freeOptions);
+      setSelectedExtendSlots([freeOptions[0].slotKey]);
+      setExtendReceiptFile(null);
+      setExtendError('');
+    } catch (err) {
+      showToast(err.message || 'Failed to check availability', 'error');
+    }
+  };
+
+  const handleConfirmExtend = async (e) => {
+    e.preventDefault();
+    setExtendError('');
+    if (!extendTargetBooking || selectedExtendSlots.length === 0) return;
+
+    if (!extendReceiptFile) {
+      setExtendError(
+        lang === 'zh'
+          ? '请先上传加时费用的付款收据！'
+          : lang === 'ms'
+          ? 'Sila muat naik resit pembayaran tambahan terlebih dahulu!'
+          : 'Please upload your payment receipt for the extended session first!'
+      );
+      return;
+    }
+
+    if (extendReceiptFile.size > 5 * 1024 * 1024) {
+      setExtendError(
+        lang === 'zh'
+          ? '文件太大，请上传小于 5MB 的收据！'
+          : lang === 'ms'
+          ? 'Fail terlalu besar, sila muat naik fail kurang daripada 5MB!'
+          : 'File too large, please upload a file smaller than 5MB!'
+      );
+      return;
+    }
+
+    setSubmittingExtend(true);
+    try {
+      const fileExt = extendReceiptFile.name.split('.').pop();
+      const fileName = `${user.id}/extend_${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('receipts')
+        .upload(fileName, extendReceiptFile, {
+          contentType: extendReceiptFile.type,
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+
+      const addedPrice = extendAvailableOptions
+        .filter((opt) => selectedExtendSlots.includes(opt.slotKey))
+        .reduce((sum, opt) => sum + opt.price, 0);
+
+      const newSlots = [...extendTargetBooking.slots, ...selectedExtendSlots];
+      const newTotal = Number(extendTargetBooking.total_price) + addedPrice;
+
+      const { error: updateError } = await supabase
+        .from('bookings')
+        .update({
+          slots: newSlots,
+          total_price: newTotal,
+          status: 'pending',
+        })
+        .eq('id', extendTargetBooking.id);
+
+      if (updateError) throw updateError;
+
+      setUserBookings((prev) =>
+        prev.map((b) =>
+          b.id === extendTargetBooking.id
+            ? { ...b, slots: newSlots, total_price: newTotal, status: 'pending' }
+            : b
+        )
+      );
+
+      refreshAvailability();
+      showToast(
+        lang === 'zh'
+          ? '延长预订成功！已更新您的场次与总金额。'
+          : lang === 'ms'
+          ? 'Sesi berjaya dilanjutkan!'
+          : 'Session extended successfully!',
+        'success'
+      );
+      setExtendTargetBooking(null);
+    } catch (err) {
+      setExtendError(err.message || 'Failed to extend session');
+    } finally {
+      setSubmittingExtend(false);
+    }
+  };
 
   const [activeCourtId, setActiveCourtId] = useState(1);
 
@@ -346,6 +523,12 @@ function App() {
     email: '',
     password: '',
   });
+
+  const VENUE_INFO = {
+    name: 'Dewan Masyarakat KPG Tunku',
+    address: 'Kampung Tunku, Kuching, Sarawak, Malaysia',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dewan+Masyarakat+Kampung+Tunku+Kuching',
+  };
 
   const uiText = {
     en: {
@@ -357,7 +540,7 @@ function App() {
       btn_book_now_hero: 'Book Court Now',
       stat_courts: '4 Courts',
       stat_courts_sub: 'Indoor & Air-Con',
-      stat_hours: '7 AM - 11 PM',
+      stat_hours: '8 AM - 11 PM',
       stat_hours_sub: 'Daily Operating Slots',
       stat_climate: '23°C',
       stat_climate_sub: 'Climate Control',
@@ -402,7 +585,7 @@ function App() {
       btn_book_now_hero: 'Tempah Gelanggang Sekarang',
       stat_courts: '4 Gelanggang',
       stat_courts_sub: 'Dalam Bangunan & AC',
-      stat_hours: '7 AM - 11 PM',
+      stat_hours: '8 AM - 11 PM',
       stat_hours_sub: 'Slot Waktu Harian',
       stat_climate: '23°C',
       stat_climate_sub: 'Kawalan Suhu',
@@ -447,7 +630,7 @@ function App() {
       btn_book_now_hero: '立即预约球场',
       stat_courts: '4 块专业场地',
       stat_courts_sub: '普通室内 & 冷气场',
-      stat_hours: '07:00 - 23:00',
+      stat_hours: '08:00 - 23:00',
       stat_hours_sub: '全天开放预订',
       stat_climate: '23°C 恒温',
       stat_climate_sub: '全天候舒适冷气',
@@ -565,6 +748,28 @@ function App() {
       },
     },
   ];
+
+  const handleShareBooking = (bookingObj) => {
+    const slotsSummary = (bookingObj.slots || [])
+      .map((s) => {
+        const [cId, h] = s.split('-');
+        const cObj = courts.find((c) => c.id === parseInt(cId, 10));
+        return `Court ${cObj?.shortName || cId} (${formatFullTimeRange(parseInt(h, 10))})`;
+      })
+      .join(', ');
+
+    const shareText = `🏸 *Pickleball Booking Confirmed!*\n📍 Venue: ${VENUE_INFO.name}\n🆔 Booking ID: ${bookingObj.booking_id}\n📅 Date: ${bookingObj.booking_date}\n⏰ Slots: ${slotsSummary}\n🗺️ Maps: ${VENUE_INFO.mapsUrl}`;
+
+    navigator.clipboard.writeText(shareText);
+    showToast(
+      lang === 'zh'
+        ? '预订详情已复制，可直接粘贴发送给球友！'
+        : lang === 'ms'
+        ? 'Butiran tempahan disalin! Sedia untuk dikongsi.'
+        : 'Booking details copied! Ready to share with friends.',
+      'success'
+    );
+  };
 
   const dynamicSevenDays = useMemo(() => {
     const days = [];
@@ -715,6 +920,7 @@ function App() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
+    setCurrentPage('home');
   };
 
   const handleCheckoutClick = async () => {
@@ -782,21 +988,21 @@ function App() {
 
   const handlePaymentSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!receiptFile) {
       setValidationError(
-        lang === 'zh' ? '请先上传您的付款收据！' : 
-        lang === 'ms' ? 'Sila muat naik resit pembayaran anda!' : 
+        lang === 'zh' ? '请先上传您的付款收据！' :
+        lang === 'ms' ? 'Sila muat naik resit pembayaran anda!' :
         'Please upload your payment receipt first!'
       );
       return;
     }
-    
-    const MAX_FILE_SIZE = 5 * 1024 * 1024; 
+
+    const MAX_FILE_SIZE = 5 * 1024 * 1024;
     if (receiptFile.size > MAX_FILE_SIZE) {
       setValidationError(
-        lang === 'zh' ? '文件太大，请上传小于 5MB 的文件！' : 
-        lang === 'ms' ? 'Fail terlalu besar, sila muat naik fail kurang daripada 5MB!' : 
+        lang === 'zh' ? '文件太大，请上传小于 5MB 的文件！' :
+        lang === 'ms' ? 'Fail terlalu besar, sila muat naik fail kurang daripada 5MB!' :
         'File too large, please upload a file smaller than 5MB!'
       );
       return;
@@ -804,8 +1010,8 @@ function App() {
 
     if (!agreedTerms) {
       setValidationError(
-        lang === 'zh' ? '请先勾选并同意预订条款！' : 
-        lang === 'ms' ? 'Sila bersetuju dengan terma dan syarat tempahan!' : 
+        lang === 'zh' ? '请先勾选并同意预订条款！' :
+        lang === 'ms' ? 'Sila bersetuju dengan terma dan syarat tempahan!' :
         'Please agree to the terms and conditions first!'
       );
       return;
@@ -870,7 +1076,6 @@ function App() {
 
       if (insertError) throw insertError;
 
-      // 🌟 预订成功后，立刻标记该用户有订单
       setHasBookings(true);
 
       setCompletedBooking({
@@ -928,7 +1133,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-slate-800 font-sans pb-36 lg:pb-24">
-      
+
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -942,12 +1147,17 @@ function App() {
 
       <nav className="sticky top-0 z-30 bg-[#2563EB] text-white shadow-md border-b border-blue-400/30 px-3 sm:px-6 py-3 sm:py-4 transition-all print-hidden">
         <div className="max-w-[1400px] mx-auto flex justify-between items-center gap-2">
+
           <div
             onClick={goToHomePage}
             className="flex items-center gap-2 sm:gap-3 cursor-pointer group flex-shrink min-w-0"
           >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/10 flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition shadow-sm flex-shrink-0">
-              <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-[#A3E635] fill-[#A3E635]" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
+              <img
+                src="/logo.png"
+                alt="JKKK Logo"
+                className="w-full h-full object-contain scale-150"
+              />
             </div>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
@@ -960,8 +1170,7 @@ function App() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            
-            {/* 🌟 修改：只有 user 存在 并且 hasBookings 为 true 时才显示，并且换成亮绿色！ */}
+
             {user && hasBookings && (
               <button
                 onClick={() => setCurrentPage('my-bookings')}
@@ -1010,10 +1219,13 @@ function App() {
             <div className="flex items-center gap-1 bg-white/10 px-2 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/20 transition shadow-sm">
               <Globe className="w-3 h-3 sm:w-4 sm:h-4 text-blue-200 flex-shrink-0" />
               <select
-                value={lang}
-                onChange={(e) => setLang(e.target.value)}
-                className="bg-transparent text-[10px] sm:text-sm text-white font-bold focus:outline-none cursor-pointer"
-              >
+  value={lang}
+  onChange={(e) => {
+    setLang(e.target.value);
+    localStorage.setItem('app_lang', e.target.value);
+  }}
+  className="bg-transparent text-[10px] sm:text-sm text-white font-bold focus:outline-none cursor-pointer"
+>
                 <option value="en" className="bg-[#2563EB] text-white">EN</option>
                 <option value="ms" className="bg-[#2563EB] text-white">BM</option>
                 <option value="zh" className="bg-[#2563EB] text-white">中文</option>
@@ -1218,62 +1430,118 @@ function App() {
               <p className="text-lg font-bold text-slate-500">
                 {lang === 'zh' ? '您还没有任何预订记录' : lang === 'ms' ? 'Anda belum mempunyai sebarang tempahan' : 'You have no bookings yet.'}
               </p>
-              <button onClick={() => goToBookingPage(1)} className="mt-6 px-6 py-3 bg-[#2563EB] text-white rounded-full font-bold cursor-pointer">
+              <button onClick={() => goToBookingPage(1)} className="mt-6 px-6 py-3 bg-[#2563EB] text-white rounded-full font-bold cursor-pointer hover:bg-blue-700 transition">
                 {lang === 'zh' ? '立即预订' : lang === 'ms' ? 'Tempah Sekarang' : 'Book Now'}
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
-              {userBookings.map((booking) => (
-                <div key={booking.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-mono font-black text-lg text-[#2563EB]">{booking.booking_id}</span>
-                      <span className={`px-2 py-0.5 rounded text-xs font-bold border uppercase ${
-                        booking.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                        booking.status === 'pending' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                        'bg-slate-100 text-slate-500 border-slate-200'
-                      }`}>
-                        {booking.status}
-                      </span>
-                    </div>
-                    <p className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-slate-400" /> {booking.booking_date}
-                    </p>
-                    <p className="text-sm text-slate-600 flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-slate-400" /> 
-                      {booking.slots.map(slot => {
-                        const [cId, h] = slot.split('-');
-                        return `Court ${cId} (${formatFullTimeRange(parseInt(h))})`;
-                      }).join(', ')}
-                    </p>
-                  </div>
+            <div className="space-y-5">
+              {userBookings.map((booking) => {
+                const groupedSlots = {};
+                booking.slots.forEach(slot => {
+                  const [cId, h] = slot.split('-');
+                  if (!groupedSlots[cId]) groupedSlots[cId] = [];
+                  groupedSlots[cId].push(parseInt(h));
+                });
 
-                  <div className="flex flex-col md:items-end justify-center gap-3 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-slate-100 md:pl-6">
-                    <p className="text-2xl font-black text-[#2563EB]">RM {booking.total_price}</p>
-                    
-                    {['pending', 'confirmed'].includes(booking.status) && (
-                      <div className="flex gap-2 w-full md:w-auto">
-                        <button 
-                          onClick={() => alert(lang === 'zh' ? '延长功能即将推出。' : lang === 'ms' ? 'Ciri sambungan akan dilaksanakan sebentar lagi.' : 'Extend Session feature will be implemented next.')}
-                          className="flex-1 md:flex-none px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-bold transition whitespace-nowrap cursor-pointer"
-                        >
-                          {lang === 'zh' ? '延长' : lang === 'ms' ? 'Lanjut' : 'Extend'}
-                        </button>
-                        
-                        <button 
-                          onClick={() => setSelectedCancelBooking(booking)}
-                          className="flex-1 md:flex-none px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-sm font-bold transition whitespace-nowrap cursor-pointer"
-                        >
-                          {lang === 'zh' ? '取消' : lang === 'ms' ? 'Batal' : 'Cancel'}
-                        </button>
+                const formattedSlots = Object.keys(groupedSlots).map(cId => {
+                  const hours = groupedSlots[cId].sort((a, b) => a - b);
+                  let ranges = [];
+                  let start = hours[0];
+                  let prev = hours[0];
+                  for (let i = 1; i < hours.length; i++) {
+                    if (hours[i] === prev + 1) {
+                      prev = hours[i];
+                    } else {
+                      ranges.push({ start, end: prev });
+                      start = hours[i];
+                      prev = hours[i];
+                    }
+                  }
+                  ranges.push({ start, end: prev });
+                  const rangeStr = ranges.map(r => `${formatHourPoint(r.start)} - ${formatHourPoint(r.end + 1)}`).join(', ');
+                  const cObj = courts.find(c => c.id === parseInt(cId, 10));
+                  return `Court ${cObj?.shortName || cId}: ${rangeStr}`;
+                }).join(' | ');
+
+                return (
+                  <div
+                    key={booking.id}
+                    className="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row md:items-stretch hover:shadow-md transition"
+                  >
+                    <div className={`w-full md:w-2 h-2 md:h-auto ${
+                      booking.status === 'confirmed' ? 'bg-emerald-500' :
+                      booking.status === 'pending' ? 'bg-amber-400' :
+                      'bg-slate-300'
+                    }`}></div>
+
+                    <div className="flex-1 p-5 sm:p-6 flex flex-col md:flex-row justify-between gap-6">
+
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3 mb-1">
+                          <span className="font-mono font-black text-xl text-slate-800 tracking-tight">{booking.booking_id}</span>
+                          <span className={`px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wider ${
+                            booking.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' :
+                            booking.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                            'bg-slate-100 text-slate-500'
+                          }`}>
+                            {booking.status}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-slate-700 font-semibold bg-slate-50 w-fit px-3 py-1.5 rounded-lg border border-slate-100">
+                          <Calendar className="w-4 h-4 text-[#2563EB]" />
+                          <span>{booking.booking_date}</span>
+                        </div>
+
+                        <div className="flex items-start gap-2 text-slate-600 font-medium">
+                          <Clock className="w-4 h-4 text-slate-400 mt-1 flex-shrink-0" />
+                          <span className="leading-relaxed text-sm">{formattedSlots}</span>
+                        </div>
                       </div>
-                    )}
-                  </div>
 
-                </div>
-              ))}
+                      <div className="flex flex-col justify-center items-start md:items-end gap-3 md:pl-6 md:border-l border-slate-100">
+                        <div className="text-right">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total Amount</p>
+                          <p className="text-3xl font-black text-[#2563EB]">RM {booking.total_price}</p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 w-full md:w-auto mt-2">
+                          <button
+                            onClick={() => handleShareBooking(booking)}
+                            className="px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#2563EB] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-blue-200"
+                            title="Share Booking"
+                          >
+                            <Share2 className="w-4 h-4" />
+                            <span>{lang === 'zh' ? '分享' : lang === 'ms' ? 'Kongsi' : 'Share'}</span>
+                          </button>
+
+                          {['pending', 'confirmed'].includes(booking.status) && (
+                            <>
+                              <button
+                                onClick={() => handleOpenExtendModal(booking)}
+                                className="flex-1 md:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
+                              >
+                                <Clock className="w-4 h-4" />
+                                {lang === 'zh' ? '延长' : lang === 'ms' ? 'Lanjut' : 'Extend'}
+                              </button>
+
+                              <button
+                                onClick={() => setSelectedCancelBooking(booking)}
+                                className="flex-1 md:flex-none px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-rose-200 shadow-sm"
+                              >
+                                <X className="w-4 h-4" />
+                                {lang === 'zh' ? '取消' : lang === 'ms' ? 'Batal' : 'Cancel'}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </main>
@@ -1281,7 +1549,7 @@ function App() {
 
       {currentPage === 'booking' && (
         <main className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-10 animate-in fade-in duration-300 print-hidden">
-          
+
           {bookingStep === 1 && (
             <div className="max-w-3xl mx-auto animate-in slide-in-from-right-4 duration-300">
               <div className="relative mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
@@ -1318,11 +1586,11 @@ function App() {
                     onChange={(e) => {
                       const newDateStr = e.target.value;
                       setSelectedDate(newDateStr);
-                      
+
                       const today = parseLocalDate(getLocalDateStr());
                       const selected = parseLocalDate(newDateStr);
                       const daysFromToday = Math.round((selected - today) / 86400000);
-                      
+
                       if (daysFromToday >= 0 && daysFromToday < 7) {
                         setBaseDateStr(getLocalDateStr());
                       } else {
@@ -1413,7 +1681,7 @@ function App() {
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8">
                 <div className="space-y-6 sm:space-y-8 min-w-0">
                   <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
-                    
+
                     <div className="flex items-center space-x-1.5 bg-slate-200/80 p-1.5 rounded-full border border-slate-300/80 flex-wrap">
                       {courts.map((court) => {
                         const count = courtSelectedCount(court.id);
@@ -2056,8 +2324,8 @@ function App() {
                     className="mt-0.5 rounded text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
                   />
                   <span className="text-xs text-slate-600 leading-tight">
-                    {lang === 'zh' ? '我同意条款：必须至少在预订日期前 2 天取消才能获得退款。' : 
-                     lang === 'ms' ? 'Saya bersetuju dengan terma: Pembatalan mesti dibuat sekurang-kurangnya 2 hari sebelum tarikh tempahan untuk menerima bayaran balik.' : 
+                    {lang === 'zh' ? '我同意条款：必须至少在预订日期前 2 天取消才能获得退款。' :
+                     lang === 'ms' ? 'Saya bersetuju dengan terma: Pembatalan mesti dibuat sekurang-kurangnya 2 hari sebelum tarikh tempahan untuk menerima bayaran balik.' :
                      'I agree to the terms: Cancellations must be made at least 2 days before the date of booking to receive a refund.'}
                   </span>
                 </label>
@@ -2068,8 +2336,8 @@ function App() {
                 disabled={submittingPayment}
                 className="w-full py-3.5 text-sm bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white rounded-full font-bold shadow-md transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {submittingPayment 
-                  ? (lang === 'zh' ? '提交中...' : lang === 'ms' ? 'Menghantar...' : 'Submitting...') 
+                {submittingPayment
+                  ? (lang === 'zh' ? '提交中...' : lang === 'ms' ? 'Menghantar...' : 'Submitting...')
                   : (lang === 'zh' ? '提交预订及凭证' : lang === 'ms' ? 'Hantar Tempahan & Slip' : 'Submit Booking & Slip')}
               </button>
             </form>
@@ -2079,88 +2347,206 @@ function App() {
 
       {completedBooking && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex justify-center items-center p-4 z-50 animate-in zoom-in-95 duration-200 print:bg-white print:p-0">
-          
-          <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-md w-full relative print:shadow-none print:max-w-none print:w-full print-area">
-            
-            <button 
+          <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-lg w-full relative max-h-[92vh] overflow-y-auto print:shadow-none print:max-w-none print:w-full print:max-h-none print-area">
+            <button
               onClick={() => setCompletedBooking(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 print-hidden cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 print-hidden cursor-pointer"
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             </button>
 
-            <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Check className="w-8 h-8 text-emerald-600" />
+            <div className="text-center mb-5">
+              <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-2.5">
+                <Check className="w-7 h-7 text-emerald-600 stroke-[3]" />
               </div>
-              <h2 className="text-2xl font-black text-slate-900">
-                {lang === 'zh' ? '预订已确认！🎉' : lang === 'ms' ? 'Tempahan anda telah disahkan! 🎉' : 'Your booking is confirmed! 🎉'}
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                {lang === 'zh'
+                  ? '预订已确认！🎉'
+                  : lang === 'ms'
+                  ? 'Tempahan anda telah disahkan! 🎉'
+                  : 'Your booking is confirmed! 🎉'}
               </h2>
-              <p className="text-sm text-slate-500 mt-2">
-                {lang === 'zh' ? '感谢您选择我们。' : lang === 'ms' ? 'Terima kasih kerana menempah dengan kami.' : 'Thank you for booking with us.'}
+              <p className="text-sm font-extrabold text-slate-800 mt-2">
+                {VENUE_INFO.name}
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {VENUE_INFO.address}
               </p>
             </div>
 
-            <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 mb-6 space-y-3 text-sm">
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500 font-semibold">{lang === 'zh' ? '预订编号' : lang === 'ms' ? 'ID Tempahan' : 'Booking ID'}</span>
-                <span className="font-mono font-bold text-[#2563EB]">{completedBooking.booking_id}</span>
-              </div>
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500 font-semibold">{lang === 'zh' ? '日期' : lang === 'ms' ? 'Tarikh' : 'Date'}</span>
-                <span className="font-bold text-slate-800">{completedBooking.booking_date}</span>
-              </div>
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500 font-semibold">{lang === 'zh' ? '总付款' : lang === 'ms' ? 'Jumlah Dibayar' : 'Total Paid'}</span>
-                <span className="font-black text-[#2563EB]">RM {completedBooking.total_price}</span>
-              </div>
-              <div className="flex justify-between pt-1">
-                <span className="text-slate-500 font-semibold">{lang === 'zh' ? '状态' : lang === 'ms' ? 'Status' : 'Status'}</span>
-                <span className="font-bold text-amber-500 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-4">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-400">
+                  {lang === 'zh' ? '付款信息' : lang === 'ms' ? 'Maklumat Pembayaran' : 'Payment Info'}
+                </span>
+                <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
                   {lang === 'zh' ? '等待审批' : lang === 'ms' ? 'Menunggu Kelulusan' : 'Pending Approval'}
                 </span>
               </div>
-            </div>
-
-            <div className="space-y-3 print-hidden">
-              <button 
-                onClick={() => alert(lang === 'zh' ? '延长功能即将推出。' : lang === 'ms' ? 'Ciri sambungan akan dilaksanakan sebentar lagi.' : 'Extend Session feature will be implemented next.')}
-                className="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Clock className="w-4 h-4" /> 
-                {lang === 'zh' ? '延长我的预订 (+1 小时)' : lang === 'ms' ? 'Lanjutkan Sesi Saya (+1 Jam)' : 'Extend My Session (+1 Hour)'}
-              </button>
-
-              <div className="flex gap-3">
-                <button 
-                  onClick={() => window.print()} 
-                  className="flex-1 py-3 bg-blue-50 text-[#2563EB] border border-blue-200 hover:bg-blue-100 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="font-mono text-xs text-slate-500">
+                    INV-{completedBooking.booking_id}
+                  </p>
+                  <p className="text-xl font-black text-[#2563EB]">
+                    RM {completedBooking.total_price}.00
+                  </p>
+                </div>
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-white hover:bg-blue-50 text-[#2563EB] border border-blue-200 rounded-xl font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-sm print-hidden"
                 >
-                  <Download className="w-4 h-4" /> 
-                  {lang === 'zh' ? '下载 PDF' : lang === 'ms' ? 'Muat Turun PDF' : 'Download PDF'}
-                </button>
-                
-                <button 
-                  onClick={() => {
-                    setCompletedBooking(null);
-                    goToHomePage();
-                  }}
-                  className="flex-1 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-bold text-sm transition shadow-md cursor-pointer"
-                >
-                  {lang === 'zh' ? '返回主页' : lang === 'ms' ? 'Kembali ke Laman Utama' : 'Back to Home'}
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{lang === 'zh' ? '下载发票' : lang === 'ms' ? 'Muat Turun Invois' : 'Download Invoice'}</span>
                 </button>
               </div>
             </div>
 
-            <div className="hidden print:block text-center mt-8 pt-4 border-t border-slate-200 text-xs text-slate-400">
-              {lang === 'zh' ? '由 Pickleball 预订系统生成' : lang === 'ms' ? 'Dijana oleh Sistem Tempahan Pickleball' : 'Generated by Pickleball Booking System'}
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-5 space-y-2.5 text-sm">
+              <div className="flex justify-between items-center border-b border-slate-200 pb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-400">
+                  {lang === 'zh' ? '预订详情' : lang === 'ms' ? 'Butiran Tempahan' : 'Booking Details'}
+                </span>
+                <button
+                  onClick={() => handleShareBooking(completedBooking)}
+                  className="text-xs font-bold text-[#2563EB] hover:underline flex items-center gap-1 cursor-pointer print-hidden"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{lang === 'zh' ? '分享预订' : lang === 'ms' ? 'Kongsi' : 'Share this booking'}</span>
+                </button>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-slate-500 font-semibold">Booking ID</span>
+                <span className="font-mono font-bold text-slate-800">{completedBooking.booking_id}</span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-slate-500 font-semibold">
+                  {lang === 'zh' ? '日期' : lang === 'ms' ? 'Tarikh' : 'Date'}
+                </span>
+                <span className="font-bold text-slate-800">{completedBooking.booking_date}</span>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                <p className="text-xs font-bold text-slate-500">
+                  {lang === 'zh' ? '预约场地与时段：' : lang === 'ms' ? 'Gelanggang & Slot Masa:' : 'Reserved Courts & Slots:'}
+                </p>
+                {(completedBooking.slots || []).map((slotKey) => {
+                  const [cId, hStr] = slotKey.split('-');
+                  const cObj = courts.find((c) => c.id === parseInt(cId, 10));
+                  return (
+                    <div
+                      key={slotKey}
+                      className="flex justify-between items-center bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                    >
+                      <span className="font-extrabold text-slate-800">
+                        {ui.court} {cObj?.shortName || cId} • Pickleball Court Rental
+                      </span>
+                      <span className="font-bold text-[#2563EB]">
+                        {formatFullTimeRange(parseInt(hStr, 10))}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
+            <div className="space-y-2.5 print-hidden">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-400 px-1">
+                {lang === 'zh' ? '预订管理与须知' : lang === 'ms' ? 'Pengurusan Tempahan' : 'Booking Management'}
+              </p>
+
+              <button
+                onClick={() => {
+                  setCompletedBooking(null);
+                  setCurrentPage('my-bookings');
+                }}
+                className="w-full p-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-2xl text-left transition flex items-center justify-between cursor-pointer"
+              >
+                <div className="flex items-center gap-3">
+                  <Clock className="w-4 h-4 text-[#2563EB]" />
+                  <div>
+                    <p className="text-xs sm:text-sm font-bold">
+                      {lang === 'zh' ? '延长时段 / 更改预约 (Extend / Reschedule)' : lang === 'ms' ? 'Lanjut Masa / Jadual Semula' : 'Extend Session / Reschedule Booking'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {lang === 'zh' ? '前往“我的预订”管理您的时间安排' : lang === 'ms' ? 'Urus jadual anda di Tempahan Saya' : 'Manage duration or schedule in My Bookings'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+
+              <button
+                onClick={() => handleShareBooking(completedBooking)}
+                className="w-full p-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-2xl text-left transition flex items-center justify-between cursor-pointer"
+              >
+                <div className="flex items-center gap-3">
+                  <Share2 className="w-4 h-4 text-[#2563EB]" />
+                  <div>
+                    <p className="text-xs sm:text-sm font-bold">
+                      {lang === 'zh' ? '分享预订给球友' : lang === 'ms' ? 'Kongsi Tempahan' : 'Share Booking'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {lang === 'zh' ? '一键复制场次详情发送至 WhatsApp' : lang === 'ms' ? 'Salin maklumat slot untuk rakan anda' : 'Copy booking details to share with friends'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+
+              <button
+                onClick={() => setIsPolicyModalOpen(true)}
+                className="w-full p-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-2xl text-left transition flex items-center justify-between cursor-pointer"
+              >
+                <div className="flex items-center gap-3">
+                  <FileText className="w-4 h-4 text-[#2563EB]" />
+                  <div>
+                    <p className="text-xs sm:text-sm font-bold">
+                      {lang === 'zh' ? '查看场馆规则 (View Centre Policy)' : lang === 'ms' ? 'Lihat Polisi Pusat' : 'View Centre Policy'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {lang === 'zh' ? '入场着装要求与退改政策' : lang === 'ms' ? 'Peraturan gelanggang & polisi pembatalan' : 'Court rules & cancellation policy'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+
+              <a
+                href={VENUE_INFO.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full p-3 bg-blue-50 hover:bg-blue-100 text-[#2563EB] rounded-2xl text-left transition flex items-center justify-between cursor-pointer border border-blue-200"
+              >
+                <div className="flex items-center gap-3">
+                  <MapPin className="w-4 h-4 text-[#2563EB]" />
+                  <span className="text-xs sm:text-sm font-extrabold">
+                    {lang === 'zh' ? '在 Google Maps 中打开导航' : lang === 'ms' ? 'Buka di Google Maps' : 'Open in Google Maps'}
+                  </span>
+                </div>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+
+              <button
+                onClick={() => {
+                  setCompletedBooking(null);
+                  goToHomePage();
+                }}
+                className="w-full py-3 mt-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-bold text-sm transition shadow-md cursor-pointer"
+              >
+                {lang === 'zh' ? '返回主页' : lang === 'ms' ? 'Kembali ke Laman Utama' : 'Back to Home'}
+              </button>
+            </div>
+
+            <div className="hidden print:block text-center mt-8 pt-4 border-t border-slate-200 text-xs text-slate-400">
+              {lang === 'zh' ? '由 Dewan Masyarakat KPG Tunku 预订系统生成' : lang === 'ms' ? 'Dijana oleh Sistem Tempahan Dewan Masyarakat KPG Tunku' : 'Generated by Dewan Masyarakat KPG Tunku Booking System'}
+            </div>
           </div>
         </div>
       )}
 
-      {/* 🌟 取消确认弹窗 */}
       {selectedCancelBooking && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[100] animate-in zoom-in-95 duration-200">
           <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-sm w-full relative text-center border-2 border-rose-100">
@@ -2171,11 +2557,11 @@ function App() {
               {lang === 'zh' ? '确认取消预订？' : lang === 'ms' ? 'Sahkan Pembatalan?' : 'Confirm Cancellation?'}
             </h3>
             <p className="text-slate-600 font-medium mb-6 text-sm">
-              {lang === 'zh' ? '如果您取消预订，需遵守 2 天前取消退款的条款。确认要取消吗？' : 
-               lang === 'ms' ? 'Adakah anda pasti mahu membatalkan tempahan ini? Pembatalan mesti dibuat 2 hari lebih awal untuk bayaran balik.' : 
+              {lang === 'zh' ? '如果您取消预订，需遵守 2 天前取消退款的条款。确认要取消吗？' :
+               lang === 'ms' ? 'Adakah anda pasti mahu membatalkan tempahan ini? Pembatalan mesti dibuat 2 hari lebih awal untuk bayaran balik.' :
                'Are you sure you want to cancel this booking? Cancellations must be made 2 days in advance for a refund.'}
             </p>
-            
+
             <div className="flex gap-3">
               <button
                 onClick={() => setSelectedCancelBooking(null)}
@@ -2195,9 +2581,8 @@ function App() {
         </div>
       )}
 
-      {/* 🌟 红色警告弹窗 */}
       {validationError && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[100] animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[120] animate-in zoom-in-95 duration-200">
           <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-sm w-full relative text-center border-2 border-red-100">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-8 h-8 text-red-600" />
@@ -2206,13 +2591,239 @@ function App() {
               {lang === 'zh' ? '请稍等！' : lang === 'ms' ? 'Tunggu sekejap!' : 'Wait a minute!'}
             </h3>
             <p className="text-slate-600 font-bold mb-6">{validationError}</p>
-            
+
             <button
               onClick={() => setValidationError(null)}
               className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition shadow-md cursor-pointer"
             >
               {lang === 'zh' ? '好的，知道了' : lang === 'ms' ? 'OK, Faham' : 'OK, Got it'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {isPolicyModalOpen && (
+        <div
+          onClick={() => setIsPolicyModalOpen(false)}
+          className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[110] animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-w-md w-full relative border border-slate-200"
+          >
+            <button
+              onClick={() => setIsPolicyModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="p-2 bg-blue-50 text-[#2563EB] rounded-xl">
+                <FileText className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-black text-slate-900">
+                {lang === 'zh' ? '场馆规则与退改政策' : lang === 'ms' ? 'Polisi & Peraturan Pusat' : 'Centre Policy & Rules'}
+              </h3>
+            </div>
+            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed list-disc pl-5">
+              <li>
+                {lang === 'zh'
+                  ? '请穿着无痕室内运动鞋（Non-marking shoes）入场，严禁黑底鞋或高跟鞋。'
+                  : lang === 'ms'
+                  ? 'Sila pakai kasut sukan dalaman (non-marking shoes) sahaja di dalam gelanggang.'
+                  : 'Proper non-marking indoor court shoes must be worn at all times on court.'}
+              </li>
+              <li>
+                {lang === 'zh'
+                  ? '如需取消预订并申请全额退款，必须至少在预订日期前 2 天提交取消。'
+                  : lang === 'ms'
+                  ? 'Pembatalan mesti dibuat sekurang-kurangnya 2 hari sebelum tarikh tempahan untuk bayaran balik.'
+                  : 'Cancellations must be made at least 2 days prior to the booking date for a refund.'}
+              </li>
+              <li>
+                {lang === 'zh'
+                  ? '请准时结束当前场次，以免影响下一时段预约球友。'
+                  : lang === 'ms'
+                  ? 'Sila tamatkan permainan tepat pada masanya untuk memberi laluan kepada sesi seterusnya.'
+                  : 'Please vacate the court promptly at the end of your reserved slot.'}
+              </li>
+              <li>
+                {lang === 'zh'
+                  ? '场馆内禁止吸烟，饮料瓶及垃圾请随手带离球场。'
+                  : lang === 'ms'
+                  ? 'Dilarang merokok di dalam dewan dan sila jaga kebersihan gelanggang.'
+                  : 'No smoking inside the hall; please keep the court clean and dispose of trash properly.'}
+              </li>
+            </ul>
+            <button
+              onClick={() => setIsPolicyModalOpen(false)}
+              className="w-full mt-6 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-bold text-sm transition cursor-pointer"
+            >
+              {lang === 'zh' ? '我已了解' : lang === 'ms' ? 'Faham' : 'Got It'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {extendTargetBooking && (
+        <div
+          onClick={() => setExtendTargetBooking(null)}
+          className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[105] animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-w-md w-full relative border border-slate-200 max-h-[90vh] overflow-y-auto"
+          >
+            <button
+              onClick={() => setExtendTargetBooking(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2.5 bg-blue-50 text-[#2563EB] rounded-xl border border-blue-100">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900">
+                  {lang === 'zh' ? '延长打球时段' : lang === 'ms' ? 'Lanjutkan Sesi Anda' : 'Extend My Session'}
+                </h3>
+                <p className="text-xs text-slate-500 font-mono">
+                  {extendTargetBooking.booking_id} • {extendTargetBooking.booking_date}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleConfirmExtend} className="space-y-4">
+              {extendError && (
+                <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold animate-in fade-in duration-200">
+                  <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                  <span>{extendError}</span>
+                </div>
+              )}
+
+              <div>
+                <p className="text-xs font-bold text-slate-600 mb-2">
+                  {lang === 'zh'
+                    ? '选择要追加的紧接时段：'
+                    : lang === 'ms'
+                    ? 'Pilih slot tambahan yang tersedia:'
+                    : 'Select available consecutive slot(s) to add:'}
+                </p>
+                <div className="space-y-2">
+                  {extendAvailableOptions.map((opt) => {
+                    const cObj = courts.find((c) => c.id === opt.courtId);
+                    const checked = selectedExtendSlots.includes(opt.slotKey);
+                    return (
+                      <label
+                        key={opt.slotKey}
+                        className={`flex items-center justify-between p-3 rounded-2xl border-2 cursor-pointer transition ${
+                          checked
+                            ? 'bg-blue-50/70 border-[#2563EB]'
+                            : 'bg-slate-50 border-slate-200 hover:border-blue-300'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedExtendSlots((prev) =>
+                                prev.includes(opt.slotKey)
+                                  ? prev.filter((k) => k !== opt.slotKey)
+                                  : [...prev, opt.slotKey]
+                              )
+                            }
+                            className="rounded text-[#2563EB] focus:ring-[#2563EB]"
+                          />
+                          <div>
+                            <p className="text-sm font-extrabold text-slate-800">
+                              {ui.court} {cObj?.shortName || opt.courtId}
+                            </p>
+                            <p className="text-xs text-slate-500 font-semibold">
+                              {formatFullTimeRange(opt.hour)}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-black text-[#2563EB] text-sm">
+                          + RM {opt.price}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-slate-100 rounded-2xl p-3.5 border border-slate-200 text-xs">
+                <p className="font-bold text-slate-800 mb-1">
+                  {PAYMENT_INFO.bankName} • {PAYMENT_INFO.accountName} ({PAYMENT_INFO.accountNumber})
+                </p>
+                <p className="text-slate-600">
+                  {lang === 'zh' ? '加时应付金额：' : lang === 'ms' ? 'Jumlah Tambahan:' : 'Additional Amount Due:'}{' '}
+                  <strong className="text-[#2563EB] text-sm font-black">
+                    RM{' '}
+                    {extendAvailableOptions
+                      .filter((opt) => selectedExtendSlots.includes(opt.slotKey))
+                      .reduce((sum, opt) => sum + opt.price, 0)}
+                  </strong>
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                  {lang === 'zh' ? '上传加时付款收据' : lang === 'ms' ? 'Muat Naik Resit Tambahan' : 'Upload Additional Payment Receipt'}
+                </label>
+                <div
+                  className={`border-2 border-dashed rounded-2xl p-3.5 text-center cursor-pointer transition ${
+                    extendError && !extendReceiptFile
+                      ? 'border-red-400 bg-red-50/40'
+                      : 'border-slate-300 bg-slate-50 hover:border-[#2563EB]'
+                  }`}
+                >
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={(e) => {
+                      setExtendReceiptFile(e.target.files[0]);
+                      setExtendError('');
+                    }}
+                    className="hidden"
+                    id="extend-receipt-upload"
+                  />
+                  <label htmlFor="extend-receipt-upload" className="cursor-pointer flex flex-col items-center">
+                    <Upload className={`w-5 h-5 mb-1 ${extendError && !extendReceiptFile ? 'text-red-500' : 'text-slate-400'}`} />
+                    <span className={`text-xs font-bold ${extendError && !extendReceiptFile ? 'text-red-600' : 'text-[#2563EB]'}`}>
+                      {extendReceiptFile
+                        ? extendReceiptFile.name
+                        : lang === 'zh'
+                        ? '点击选择收据文件'
+                        : lang === 'ms'
+                        ? 'Klik untuk pilih resit'
+                        : 'Click to select receipt'}
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submittingExtend || selectedExtendSlots.length === 0}
+                className="w-full py-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full font-bold text-sm shadow-md transition cursor-pointer disabled:opacity-50"
+              >
+                {submittingExtend
+                  ? lang === 'zh'
+                    ? '提交中...'
+                    : lang === 'ms'
+                    ? 'Menghantar...'
+                    : 'Submitting...'
+                  : lang === 'zh'
+                  ? '确认延长并提交收据'
+                  : lang === 'ms'
+                  ? 'Sahkan Lanjutan'
+                  : 'Confirm Extension'}
+              </button>
+            </form>
           </div>
         </div>
       )}
