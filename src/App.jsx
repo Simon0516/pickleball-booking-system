@@ -361,6 +361,8 @@ function App() {
 
   const [detailModalCourt, setDetailModalCourt] = useState(null);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
+  const [isLayoutModalOpen, setIsLayoutModalOpen] = useState(false);
+  const [floorPlanError, setFloorPlanError] = useState(false);
 
   const [extendTargetBooking, setExtendTargetBooking] = useState(null);
   const [extendAvailableOptions, setExtendAvailableOptions] = useState([]);
@@ -775,6 +777,32 @@ function App() {
       },
     },
   ];
+
+  // 🗺️ 每块场地在大厅里的实际位置（对应 public/court-layout.png）
+  const COURT_POSITION = {
+    1: {
+      en: 'Nearest the sliding door / Pusat Penjaja side',
+      ms: 'Paling dekat pintu gelangsar / Pusat Penjaja',
+      zh: '最靠滑动门与 Pusat Penjaja 一侧',
+    },
+    2: {
+      en: 'Upper middle — between Court A and the stage',
+      ms: 'Tengah atas — antara Gelanggang A dan pentas',
+      zh: '居中偏上，正对 Pentas 上半段',
+    },
+    3: {
+      en: 'Lower middle — facing the middle of the stage',
+      ms: 'Tengah bawah — bertentangan tengah pentas',
+      zh: '居中偏下，正对 Pentas 中段',
+    },
+    4: {
+      en: 'Nearest the Stor / Pantry entrance',
+      ms: 'Paling dekat pintu masuk Stor / Pantry',
+      zh: '最靠 Stor / Pantry 出入口一侧',
+    },
+  };
+
+  const FLOOR_PLAN_IMG = '/court-layout.png';
 
   const handleShareBooking = (bookingObj) => {
     const slotsSummary = (bookingObj.slots || [])
@@ -1436,6 +1464,99 @@ function App() {
                 ))}
               </div>
             </section>
+
+            {/* ============================================================
+                🗺️ 场馆平面图：让球友知道 A / B / C / D 分别在大厅哪一侧
+                ============================================================ */}
+            <section className="max-w-7xl mx-auto px-6 pb-14">
+              <div className="mb-6 text-center max-w-xl mx-auto space-y-1.5">
+                <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  {lang === 'zh' ? '场馆平面图' : lang === 'ms' ? 'Pelan Lantai Dewan' : 'Hall Floor Plan'}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                  {lang === 'zh'
+                    ? '四块球场的实际位置 —— 约球友时说「B 场」就不会跑错边'
+                    : lang === 'ms'
+                    ? 'Kedudukan sebenar 4 gelanggang — tak salah gelanggang bila ajak kawan'
+                    : 'Where each court actually sits — no more showing up at the wrong one'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 sm:gap-6 items-start">
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-3 sm:p-5">
+                  {floorPlanError ? (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-12 text-center">
+                      <MapPin className="w-9 h-9 text-slate-300 mx-auto mb-3" />
+                      <p className="text-xs sm:text-sm font-bold text-slate-500">
+                        {lang === 'zh'
+                          ? '平面图暂时没能加载'
+                          : lang === 'ms'
+                          ? 'Pelan lantai tidak dapat dimuatkan'
+                          : 'Floor plan image is unavailable'}
+                      </p>
+                      <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-1">
+                        {lang === 'zh'
+                          ? 'A 场最靠 Pusat Penjaja，B / C 居中，D 靠 Stor / Pantry 出入口'
+                          : lang === 'ms'
+                          ? 'A dekat Pusat Penjaja, B/C di tengah, D dekat Stor / Pantry'
+                          : 'A by Pusat Penjaja, B & C in the middle, D by the Stor / Pantry doors'}
+                      </p>
+                    </div>
+                  ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsLayoutModalOpen(true)}
+                    className="relative block w-full cursor-pointer group rounded-2xl overflow-hidden border border-slate-200 bg-slate-50"
+                    title={lang === 'zh' ? '点击放大' : 'Click to enlarge'}
+                  >
+                    <img
+                      src={FLOOR_PLAN_IMG}
+                      alt={lang === 'zh' ? '场馆平面图' : 'Hall floor plan'}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => setFloorPlanError(true)}
+                      className="w-full h-auto max-h-[520px] object-contain transition duration-300 group-hover:scale-[1.01]"
+                    />
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/75 text-white text-[11px] font-bold backdrop-blur-sm">
+                      <Eye className="w-3.5 h-3.5" />
+                      {lang === 'zh' ? '放大查看' : lang === 'ms' ? 'Lihat besar' : 'Enlarge'}
+                    </span>
+                  </button>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {courts.map((court) => (
+                    <button
+                      key={court.id}
+                      onClick={() => goToBookingPage(court.id)}
+                      className="w-full text-left bg-white rounded-2xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition p-3 flex items-center gap-3 cursor-pointer"
+                    >
+                      <span className="w-9 h-9 rounded-xl bg-[#2563EB] text-white font-black text-sm flex items-center justify-center flex-shrink-0">
+                        {court.shortName}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs sm:text-sm font-extrabold text-slate-800 truncate">
+                          {court.name[lang]}
+                        </span>
+                        <span className="block text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5">
+                          {COURT_POSITION[court.id][lang] || COURT_POSITION[court.id].en}
+                        </span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-slate-300 flex-shrink-0" />
+                    </button>
+                  ))}
+
+                  <p className="text-[11px] text-slate-400 font-medium px-1 pt-1 leading-relaxed">
+                    {lang === 'zh'
+                      ? '小提示：报到时说「我在 B 场」比说「中间那场」清楚得多。'
+                      : lang === 'ms'
+                      ? 'Tip: sebut "Gelanggang B" lebih jelas daripada "yang tengah".'
+                      : 'Tip: saying "Court B" beats "the middle one" every time.'}
+                  </p>
+                </div>
+              </div>
+            </section>
           </div>
         )}
 
@@ -1781,12 +1902,22 @@ function App() {
                           <span className="w-4 h-4 rounded-full bg-[#2563EB] text-white text-[9px] font-black flex items-center justify-center">1</span>
                           {lang === 'zh' ? '选择球场' : lang === 'ms' ? 'Pilih Gelanggang' : 'Select Court'}
                         </p>
-                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-400">
-                          {lang === 'zh'
-                            ? '已选时段会归到对应球场'
-                            : lang === 'ms'
-                            ? 'Slot dikira ikut gelanggang'
-                            : 'Slots count per court'}
+                        <span className="flex items-center gap-2 sm:gap-3">
+                          <span className="text-[10px] sm:text-[11px] font-bold text-slate-400">
+                            {lang === 'zh'
+                              ? '已选时段会归到对应球场'
+                              : lang === 'ms'
+                              ? 'Slot dikira ikut gelanggang'
+                              : 'Slots count per court'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setIsLayoutModalOpen(true)}
+                            className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            <MapPin className="w-3 h-3" />
+                            {lang === 'zh' ? '平面图' : lang === 'ms' ? 'Pelan lantai' : 'Floor plan'}
+                          </button>
                         </span>
                       </div>
 
@@ -2340,15 +2471,23 @@ function App() {
                 </div>
               </div>
 
-              <div className="pt-4 flex gap-3">
+              <div className="pt-4 flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={() => {
                     setDetailModalCourt(null);
                     goToBookingPage(detailModalCourt.id);
                   }}
-                  className="w-full py-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-sm font-bold transition shadow-md cursor-pointer"
+                  className="flex-1 py-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-sm font-bold transition shadow-md cursor-pointer"
                 >
                   {ui.btn_proceed_book} {detailModalCourt.shortName}
+                </button>
+
+                <button
+                  onClick={() => setIsLayoutModalOpen(true)}
+                  className="flex-1 py-3.5 bg-white hover:bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <MapPin className="w-4 h-4" />
+                  {lang === 'zh' ? '看它在哪一场' : lang === 'ms' ? 'Lihat kedudukan' : 'Show on plan'}
                 </button>
               </div>
             </div>
@@ -2763,6 +2902,69 @@ function App() {
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {isLayoutModalOpen && (
+        <div
+          onClick={() => setIsLayoutModalOpen(false)}
+          className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-3 sm:p-4 z-[100] animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative bg-white rounded-3xl shadow-2xl border border-slate-200 p-3 sm:p-4 max-w-lg w-full max-h-[92vh] overflow-y-auto"
+          >
+            <button
+              onClick={() => setIsLayoutModalOpen(false)}
+              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {floorPlanError ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-12 text-center">
+                <MapPin className="w-9 h-9 text-slate-300 mx-auto mb-3" />
+                <p className="text-xs sm:text-sm font-bold text-slate-500">
+                  {lang === 'zh'
+                    ? '平面图暂时没能加载'
+                    : lang === 'ms'
+                    ? 'Pelan lantai tidak dapat dimuatkan'
+                    : 'Floor plan image is unavailable'}
+                </p>
+              </div>
+            ) : (
+              <img
+                src={FLOOR_PLAN_IMG}
+                alt={lang === 'zh' ? '场馆平面图' : 'Hall floor plan'}
+                onError={() => setFloorPlanError(true)}
+                className="w-full h-auto rounded-2xl border border-slate-200 bg-slate-50"
+              />
+            )}
+
+            <div className="grid grid-cols-2 gap-1.5 mt-3">
+              {courts.map((court) => (
+                <div
+                  key={court.id}
+                  className="flex items-center gap-2 bg-slate-50 rounded-xl px-2 py-1.5 border border-slate-200"
+                >
+                  <span className="w-5 h-5 rounded-md bg-[#2563EB] text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">
+                    {court.shortName}
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 leading-tight">
+                    {COURT_POSITION[court.id][lang] || COURT_POSITION[court.id].en}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-[10px] text-slate-400 font-medium text-center mt-3 leading-relaxed">
+              {lang === 'zh'
+                ? '楼层平面仅示意场地位置，实际设施以现场为准。'
+                : lang === 'ms'
+                ? 'Pelan ini hanya untuk rujukan kedudukan gelanggang.'
+                : 'Plan is for court-location reference only.'}
+            </p>
           </div>
         </div>
       )}
