@@ -32,8 +32,6 @@ const PRICING = {
   weekday: 20,
 };
 
-const TOTAL_SLOTS_PER_DAY = 15;
-
 const TIME_GROUPS = [
   {
     key: 'morning',
@@ -130,17 +128,16 @@ function Toast({ toast, onClose }) {
 }
 
 function App() {
-  // 🌟 默认语言改回 ms (马来语)
   const [lang, setLang] = useState(() => localStorage.getItem('app_lang') || 'ms');
   const t = translations[lang];
 
   const [currentPage, setCurrentPage] = useState('home');
+  const [previousPage, setPreviousPage] = useState('home');
   const [bookingStep, setBookingStep] = useState(1);
 
   const [user, setUser] = useState(null);
   const [, setAuthLoading] = useState(true);
-
-  const [hasBookings, setHasBookings] = useState(false);
+  const [, setHasBookings] = useState(false);
 
   const [completedBooking, setCompletedBooking] = useState(null);
   const [validationError, setValidationError] = useState(null);
@@ -371,6 +368,13 @@ function App() {
   const [submittingExtend, setSubmittingExtend] = useState(false);
   const [extendError, setExtendError] = useState('');
 
+  const getSlotPrice = useCallback((dateStr, hour) => {
+    if (hour >= PRICING.peakHour.from) return PRICING.peakHour.price;
+    const dayOfWeek = parseLocalDate(dateStr).getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    return isWeekend ? PRICING.weekend : PRICING.weekday;
+  }, []);
+
   const handleOpenExtendModal = async (booking) => {
     try {
       const byCourt = {};
@@ -542,7 +546,6 @@ function App() {
     }
   };
 
-  // 🌟 关键改动 1：初始值改为 null —— 没选球场时不再偷偷等于 Court A
   const [activeCourtId, setActiveCourtId] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -594,9 +597,6 @@ function App() {
       summary_title: 'Booking Summary',
       summary_empty: 'No slots selected yet',
       summary_total: 'Total',
-      full_label: 'FULL',
-      selected_label: 'selected',
-      step_select_time: 'STEP 2: SELECT TIME SLOTS',
       step_select_time_sub: 'Click on any available time card below to add to your booking',
       pickleball_court: 'Pickleball Court',
       maint_label: 'MAINT',
@@ -635,13 +635,10 @@ function App() {
       status_booked: 'Ditempah',
       status_maintenance: 'Selenggara',
       modal_features_title: 'Ciri & Kemudahan Gelanggang',
-      btn_proceed_book: 'Teruskan Mempamer',
+      btn_proceed_book: 'Teruskan Menempah',
       summary_title: 'Ringkasan Tempahan',
       summary_empty: 'Belum ada slot dipilih',
       summary_total: 'Jumlah',
-      full_label: 'PENUH',
-      selected_label: 'dipilih',
-      step_select_time: 'LANGKAH 2: PILIH MASA SLOT',
       step_select_time_sub: 'Klik kad masa di bawah untuk menambah tempahan',
       pickleball_court: 'Gelanggang Pickleball',
       maint_label: 'SELENGGARA',
@@ -684,9 +681,6 @@ function App() {
       summary_title: '预订摘要',
       summary_empty: '尚未选择时段',
       summary_total: '总计',
-      full_label: '已满',
-      selected_label: '已选',
-      step_select_time: '第二步：点击卡片选择打球时段',
       step_select_time_sub: '下方高亮卡片皆可点击，支持多选不同时间段',
       pickleball_court: '匹克球场',
       maint_label: '维修',
@@ -705,7 +699,6 @@ function App() {
       name: { en: 'Court A', ms: 'Gelanggang A', zh: '球场 A' },
       tag: 'Standard Indoor',
       badgeBg: 'bg-blue-100 text-blue-800 border-blue-200',
-      // 📸 建议改成 '/courts/court-a.jpg'（把图片放进 public/courts/）
       image:
         'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSJMFssMIi3Ym-ju6uP7SsOlDpP1ns8Kkzcs2Qc7RPD7hAvZWbuJ1ibMs&s=10',
       description: {
@@ -778,7 +771,6 @@ function App() {
     },
   ];
 
-  // 🗺️ 每块场地在大厅里的实际位置（对应 public/court-layout.png）
   const COURT_POSITION = {
     1: {
       en: 'Nearest the sliding door / Pusat Penjaja side',
@@ -815,7 +807,7 @@ function App() {
 
     const shareText = `🏸 *Pickleball Booking Confirmed!*\n📍 Venue: ${VENUE_INFO.name}\n🆔 Booking ID: ${bookingObj.booking_id}\n📅 Date: ${bookingObj.booking_date}\n⏰ Slots: ${slotsSummary}\n🗺️ Maps: ${VENUE_INFO.mapsUrl}`;
 
-    navigator.clipboard.writeText(shareText);
+    navigator.clipboard?.writeText(shareText);
     showToast(
       lang === 'zh'
         ? '预订详情已复制，可直接粘贴发送给球友！'
@@ -854,13 +846,6 @@ function App() {
     return days;
   }, [baseDateStr, lang]);
 
-  const getSlotPrice = (dateStr, hour) => {
-    if (hour >= PRICING.peakHour.from) return PRICING.peakHour.price;
-    const dayOfWeek = parseLocalDate(dateStr).getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-    return isWeekend ? PRICING.weekend : PRICING.weekday;
-  };
-
   const totalPrice = useMemo(
     () =>
       selectedSlots.reduce((sum, slotKey) => {
@@ -868,7 +853,15 @@ function App() {
         const hour = parseInt(hourStr, 10);
         return sum + getSlotPrice(selectedDate, hour);
       }, 0),
-    [selectedSlots, selectedDate]
+    [selectedSlots, selectedDate, getSlotPrice]
+  );
+
+  const extendAdditionalPrice = useMemo(
+    () =>
+      extendAvailableOptions
+        .filter((opt) => selectedExtendSlots.includes(opt.slotKey))
+        .reduce((sum, opt) => sum + opt.price, 0),
+    [extendAvailableOptions, selectedExtendSlots]
   );
 
   const isSlotPast = (hour) => {
@@ -975,6 +968,7 @@ function App() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
+    setPreviousPage('home');
     setCurrentPage('home');
   };
 
@@ -1164,29 +1158,35 @@ function App() {
     }
   };
 
-  // 🌟 关键改动 2：从首页 hero 进来时不再偷偷指定 Court A
   const goToBookingPage = (courtId = null) => {
     setActiveCourtId(courtId);
+    setPreviousPage(currentPage);
     setCurrentPage('booking');
     setBookingStep(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goToHomePage = () => {
+    setPreviousPage('home');
     setCurrentPage('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 🌟 关键改动 3：允许为 null（还没选球场）
   const activeCourt = courts.find((c) => c.id === activeCourtId) || null;
 
   const courtSelectedCount = (courtId) =>
     selectedSlots.filter((s) => s.startsWith(`${courtId}-`)).length;
 
-  const isCourtFull = (courtId) =>
-    bookedSlots.filter((s) => s.court_id === courtId).length >= TOTAL_SLOTS_PER_DAY;
-
   const isAdmin = user && ADMIN_EMAILS.includes(user.email);
+
+  const handleBackFromMyBookings = () => {
+    if (previousPage === 'admin' && isAdmin) {
+      setCurrentPage('admin');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      goToHomePage();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-slate-800 font-sans pb-36 lg:pb-24 flex flex-col">
@@ -1230,7 +1230,13 @@ function App() {
 
             {user && (
               <button
-                onClick={() => setCurrentPage('my-bookings')}
+                onClick={() => {
+                  if (currentPage !== 'my-bookings') {
+                    setPreviousPage(currentPage);
+                  }
+                  setCurrentPage('my-bookings');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
               >
                 <List className="w-3 h-3 sm:w-4 sm:h-4 text-slate-900 flex-shrink-0" />
@@ -1241,7 +1247,11 @@ function App() {
 
             {isAdmin && (
               <button
-                onClick={() => setCurrentPage('admin')}
+                onClick={() => {
+                  setPreviousPage('admin');
+                  setCurrentPage('admin');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 className="flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white px-2 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold border border-white/20 transition cursor-pointer whitespace-nowrap"
               >
                 <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4 text-[#A3E635]" />
@@ -1325,7 +1335,6 @@ function App() {
                   </p>
 
                   <div className="pt-1 flex justify-center">
-                    {/* 🌟 不再传 1 —— 让用户在 Step 2 自己选球场 */}
                     <button
                       onClick={() => goToBookingPage()}
                       className="px-7 py-2.5 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 font-extrabold text-xs sm:text-sm rounded-full shadow-xl transition transform active:scale-95 flex items-center space-x-2 cursor-pointer"
@@ -1465,9 +1474,6 @@ function App() {
               </div>
             </section>
 
-            {/* ============================================================
-                🗺️ 场馆平面图：让球友知道 A / B / C / D 分别在大厅哪一侧
-                ============================================================ */}
             <section className="max-w-7xl mx-auto px-6 pb-14">
               <div className="mb-6 text-center max-w-xl mx-auto space-y-1.5">
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
@@ -1503,25 +1509,25 @@ function App() {
                       </p>
                     </div>
                   ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsLayoutModalOpen(true)}
-                    className="relative block w-full cursor-pointer group rounded-2xl overflow-hidden border border-slate-200 bg-slate-50"
-                    title={lang === 'zh' ? '点击放大' : 'Click to enlarge'}
-                  >
-                    <img
-                      src={FLOOR_PLAN_IMG}
-                      alt={lang === 'zh' ? '场馆平面图' : 'Hall floor plan'}
-                      loading="lazy"
-                      decoding="async"
-                      onError={() => setFloorPlanError(true)}
-                      className="w-full h-auto max-h-[520px] object-contain transition duration-300 group-hover:scale-[1.01]"
-                    />
-                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/75 text-white text-[11px] font-bold backdrop-blur-sm">
-                      <Eye className="w-3.5 h-3.5" />
-                      {lang === 'zh' ? '放大查看' : lang === 'ms' ? 'Lihat besar' : 'Enlarge'}
-                    </span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsLayoutModalOpen(true)}
+                      className="relative block w-full cursor-pointer group rounded-2xl overflow-hidden border border-slate-200 bg-slate-50"
+                      title={lang === 'zh' ? '点击放大' : 'Click to enlarge'}
+                    >
+                      <img
+                        src={FLOOR_PLAN_IMG}
+                        alt={lang === 'zh' ? '场馆平面图' : 'Hall floor plan'}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setFloorPlanError(true)}
+                        className="w-full h-auto max-h-[520px] object-contain transition duration-300 group-hover:scale-[1.01]"
+                      />
+                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/75 text-white text-[11px] font-bold backdrop-blur-sm">
+                        <Eye className="w-3.5 h-3.5" />
+                        {lang === 'zh' ? '放大查看' : lang === 'ms' ? 'Lihat besar' : 'Enlarge'}
+                      </span>
+                    </button>
                   )}
                 </div>
 
@@ -1564,11 +1570,15 @@ function App() {
           <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 animate-in fade-in duration-300">
             <div className="flex items-center mb-8 pb-6 border-b border-slate-200">
               <button
-                onClick={goToHomePage}
+                onClick={handleBackFromMyBookings}
                 className="inline-flex items-center space-x-1 sm:space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>{lang === 'zh' ? '返回主页' : lang === 'ms' ? 'Kembali' : 'Back'}</span>
+                <span>
+                  {previousPage === 'admin' && isAdmin
+                    ? (lang === 'zh' ? '返回后台' : lang === 'ms' ? 'Kembali ke Admin' : 'Back to Admin')
+                    : (lang === 'zh' ? '返回主页' : lang === 'ms' ? 'Kembali' : 'Back')}
+                </span>
               </button>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 ml-4">
                 {lang === 'zh' ? '我的预订记录' : lang === 'ms' ? 'Sejarah Tempahan Saya' : 'My Bookings'}
@@ -1594,12 +1604,12 @@ function App() {
                   (booking.slots || []).forEach(slot => {
                     const [cId, h] = slot.split('-');
                     if (!groupedSlots[cId]) groupedSlots[cId] = [];
-                    groupedSlots[cId].push(parseInt(h));
+                    groupedSlots[cId].push(parseInt(h, 10));
                   });
 
                   const formattedSlots = Object.keys(groupedSlots).map(cId => {
                     const hours = groupedSlots[cId].sort((a, b) => a - b);
-                    let ranges = [];
+                    const ranges = [];
                     let start = hours[0];
                     let prev = hours[0];
                     for (let i = 1; i < hours.length; i++) {
@@ -1893,9 +1903,6 @@ function App() {
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8">
                   <div className="space-y-4 sm:space-y-5 min-w-0">
 
-                    {/* ============================================================
-                        🌟 球场选择器：带照片的卡片（改自原来的小药丸 tab）
-                        ============================================================ */}
                     <div>
                       <div className="flex items-baseline justify-between gap-2 mb-2 flex-wrap">
                         <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.12em] text-slate-500 flex items-center gap-1.5">
@@ -1935,7 +1942,6 @@ function App() {
                                   : 'bg-white border-slate-200 hover:border-blue-300 hover:-translate-y-0.5 hover:shadow-md'
                               }`}
                             >
-                              {/* 缩略图 */}
                               <div className="relative h-[74px] sm:h-[92px] overflow-hidden bg-slate-900">
                                 <img
                                   src={court.image}
@@ -1954,14 +1960,12 @@ function App() {
                                   }`}
                                 />
 
-                                {/* 绿色对勾 = 全站唯一的「已确认」符号，固定右上角 */}
                                 {isActive && (
                                   <span className="absolute top-1.5 right-1.5 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#A3E635] text-slate-950 border-2 border-white shadow-md flex items-center justify-center">
                                     <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[4]" />
                                   </span>
                                 )}
 
-                                {/* 字母徽标：即使图片加载失败也能认出是哪一场 */}
                                 <span
                                   className={`absolute left-1.5 bottom-1.5 min-w-[22px] h-[22px] px-1.5 rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-black shadow-md ${
                                     isActive ? 'bg-[#A3E635] text-slate-950' : 'bg-white/95 text-slate-900'
@@ -1981,7 +1985,6 @@ function App() {
                                 )}
                               </div>
 
-                              {/* 文字区 */}
                               <div
                                 className={`px-2 py-1.5 ${
                                   isActive ? 'bg-gradient-to-br from-[#2563EB] to-[#1D4ED8]' : 'bg-white'
@@ -2021,7 +2024,6 @@ function App() {
                       </div>
                     </div>
 
-                    {/* 图例 */}
                     <div className="flex items-center gap-3 sm:gap-4 text-[11px] sm:text-sm font-bold text-slate-600 flex-wrap">
                       <div className="flex items-center space-x-2">
                         <span className="w-4 h-4 rounded-md bg-emerald-50/40 border-2 border-emerald-400/80 shadow-sm"></span>
@@ -2041,7 +2043,6 @@ function App() {
                       </div>
                     </div>
 
-                    {/* 🌟 还没选球场时的引导空状态（替代以前「偷偷等于 Court A」） */}
                     {!activeCourt ? (
                       <div className="bg-white rounded-3xl border-2 border-dashed border-slate-300 p-8 sm:p-12 text-center shadow-sm">
                         <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
@@ -2064,7 +2065,6 @@ function App() {
                       </div>
                     ) : (
                       <div className="bg-white rounded-3xl shadow-lg ring-4 ring-blue-500/10 overflow-hidden transition-all">
-                        {/* 面板标题：放大「你正在预约哪一场」 */}
                         <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-6 py-4 sm:py-5 flex justify-between items-center flex-wrap gap-3 shadow-md">
                           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white text-[#2563EB] font-black text-lg sm:text-2xl flex items-center justify-center shadow-lg flex-shrink-0">
@@ -2339,7 +2339,6 @@ function App() {
         )}
       </div>
 
-      {/* 全局页脚：随时查看场馆规则与地图导航 */}
       <footer className="max-w-7xl w-full mx-auto px-6 pt-8 pb-8 mt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 print-hidden">
         <div className="text-center sm:text-left">
           <p className="text-sm font-extrabold text-slate-800">{VENUE_INFO.name}</p>
@@ -2474,8 +2473,9 @@ function App() {
               <div className="pt-4 flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={() => {
+                    const targetId = detailModalCourt.id;
                     setDetailModalCourt(null);
-                    goToBookingPage(detailModalCourt.id);
+                    goToBookingPage(targetId);
                   }}
                   className="flex-1 py-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-sm font-bold transition shadow-md cursor-pointer"
                 >
@@ -2684,9 +2684,6 @@ function App() {
               </p>
             </div>
 
-            {/* ============================================================
-                🌟 新增：付钱前先确认订了哪一场、哪几段（原来这里完全没有明细）
-                ============================================================ */}
             <div className="bg-white border border-slate-200 rounded-2xl p-3 mb-4">
               <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
                 {lang === 'zh' ? '你正在支付这笔预订' : lang === 'ms' ? 'Tempahan yang dibayar' : 'You are paying for'}
@@ -2894,6 +2891,9 @@ function App() {
               <button
                 onClick={() => {
                   setCompletedBooking(null);
+                  if (currentPage !== 'my-bookings') {
+                    setPreviousPage(currentPage);
+                  }
                   setCurrentPage('my-bookings');
                 }}
                 className="w-full p-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition flex items-center justify-between cursor-pointer"
@@ -3023,6 +3023,40 @@ function App() {
         </div>
       )}
 
+      {selectedCancelBooking && (
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[100] animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-sm w-full relative text-center border-2 border-rose-100">
+            <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-8 h-8 text-rose-600" />
+            </div>
+            <h3 className="text-xl font-black text-slate-900 mb-2">
+              {lang === 'zh' ? '确认取消预订？' : lang === 'ms' ? 'Sahkan Pembatalan?' : 'Confirm Cancellation?'}
+            </h3>
+            <p className="text-slate-600 font-medium mb-6 text-sm">
+              {lang === 'zh' ? '如果您取消预订，需遵守 2 天前取消退款的条款。确认要取消吗？' :
+               lang === 'ms' ? 'Adakah anda pasti mahu membatalkan tempahan ini? Pembatalan mesti dibuat 2 hari lebih awal untuk bayaran balik.' :
+               'Are you sure you want to cancel this booking? Cancellations must be made at least 2 days in advance for a refund.'}
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setSelectedCancelBooking(null)}
+                className="flex-1 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition cursor-pointer"
+              >
+                {lang === 'zh' ? '暂不取消' : lang === 'ms' ? 'Tidak' : 'No, Keep it'}
+              </button>
+              <button
+                onClick={handleCancelBooking}
+                disabled={cancelling}
+                className="flex-1 py-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold transition shadow-md cursor-pointer disabled:opacity-50"
+              >
+                {cancelling ? '...' : (lang === 'zh' ? '确认取消' : lang === 'ms' ? 'Ya, Batal' : 'Yes, Cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {validationError && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-[100] animate-in zoom-in-95 duration-200">
           <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-sm w-full relative text-center border-2 border-red-100">
@@ -3105,6 +3139,16 @@ function App() {
                 </div>
               </div>
 
+              <div className="bg-slate-100 rounded-xl p-3 border border-slate-200 text-xs">
+                <p className="font-bold text-slate-800">
+                  {PAYMENT_INFO.bankName} • {PAYMENT_INFO.accountName} ({PAYMENT_INFO.accountNumber})
+                </p>
+                <p className="text-slate-600 mt-0.5">
+                  {lang === 'zh' ? '加时应付金额：' : lang === 'ms' ? 'Jumlah Tambahan:' : 'Additional Due:'}{' '}
+                  <strong className="text-[#2563EB] text-sm font-black">RM {extendAdditionalPrice}</strong>
+                </p>
+              </div>
+
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1.5">
                   {lang === 'zh' ? '上传加时费用的付款收据' : lang === 'ms' ? 'Muat Naik Resit Pembayaran Tambahan' : 'Upload Payment Receipt'}
@@ -3138,7 +3182,7 @@ function App() {
               </button>
               <button
                 onClick={handleConfirmExtend}
-                disabled={submittingExtend}
+                disabled={submittingExtend || selectedExtendSlots.length === 0}
                 className="flex-1 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-bold transition shadow-md cursor-pointer disabled:opacity-50"
               >
                 {submittingExtend ? '...' : (lang === 'zh' ? '确认延长' : lang === 'ms' ? 'Sahkan Lanjut' : 'Extend Confirm')}
