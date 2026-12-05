@@ -1850,10 +1850,10 @@ function App() {
                                       onClick={() => handleSlotClick(activeCourt.id, hour)}
                                       title={blocked ? blockReason : ''}
                                       className={`relative py-2.5 sm:py-3.5 px-2 sm:px-3 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex flex-col items-center justify-center border-2 cursor-pointer group ${
-                                        booked
-                                          ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
-                                          : blocked
+                                        blocked
                                           ? 'bg-orange-50 border-orange-300 text-orange-800 cursor-not-allowed'
+                                          : booked
+                                          ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
                                           : past
                                           ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
                                           : isSelected
@@ -1873,23 +1873,21 @@ function App() {
                                         </span>
                                       )}
 
-                                      {past && !booked && !blocked && (
-                                        <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-slate-200 text-slate-500">
-                                          {lang === 'zh' ? '已过' : lang === 'ms' ? 'TAMAT' : 'PAST'}
-                                        </span>
-                                      )}
-
-                                      {blocked && (
+                                      {blocked ? (
                                         <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-orange-500 text-white">
                                           {ui.maint_label}
                                         </span>
-                                      )}
+                                      ) : past && !booked ? (
+                                        <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-slate-200 text-slate-500">
+                                          {lang === 'zh' ? '已过' : lang === 'ms' ? 'TAMAT' : 'PAST'}
+                                        </span>
+                                      ) : null}
 
                                       <div className="flex items-center space-x-1 sm:space-x-1.5 my-0.5">
-                                        {booked ? (
-                                          <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
-                                        ) : blocked ? (
+                                        {blocked ? (
                                           <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600 flex-shrink-0" />
+                                        ) : booked ? (
+                                          <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
                                         ) : past ? (
                                           <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 flex-shrink-0" />
                                         ) : isSelected ? (
@@ -1899,7 +1897,7 @@ function App() {
                                         )}
                                         <span
                                           className={`tracking-tight text-[10px] sm:text-sm font-extrabold ${
-                                            booked ? 'line-through' : ''
+                                            booked && !blocked ? 'line-through' : ''
                                           }`}
                                         >
                                           {formatFullTimeRange(hour)}
@@ -1916,10 +1914,10 @@ function App() {
                                         className={`text-[10px] sm:text-xs font-black mt-1 px-2 sm:px-2.5 py-0.5 rounded-full ${
                                           isSelected
                                             ? 'bg-white/20 text-white'
-                                            : booked || past
-                                            ? 'text-slate-400'
                                             : blocked
                                             ? 'bg-orange-100 text-orange-800'
+                                            : booked || past
+                                            ? 'text-slate-400'
                                             : 'bg-emerald-100 text-emerald-800 font-extrabold'
                                         }`}
                                       >
