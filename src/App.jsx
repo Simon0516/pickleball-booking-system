@@ -540,7 +540,8 @@ function App() {
     }
   };
 
-  const [activeCourtId, setActiveCourtId] = useState(1);
+  // 🌟 关键改动 1：初始值改为 null —— 没选球场时不再偷偷等于 Court A
+  const [activeCourtId, setActiveCourtId] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -702,6 +703,7 @@ function App() {
       name: { en: 'Court A', ms: 'Gelanggang A', zh: '球场 A' },
       tag: 'Standard Indoor',
       badgeBg: 'bg-blue-100 text-blue-800 border-blue-200',
+      // 📸 建议改成 '/courts/court-a.jpg'（把图片放进 public/courts/）
       image:
         'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSJMFssMIi3Ym-ju6uP7SsOlDpP1ns8Kkzcs2Qc7RPD7hAvZWbuJ1ibMs&s=10',
       description: {
@@ -1134,7 +1136,8 @@ function App() {
     }
   };
 
-  const goToBookingPage = (courtId = 1) => {
+  // 🌟 关键改动 2：从首页 hero 进来时不再偷偷指定 Court A
+  const goToBookingPage = (courtId = null) => {
     setActiveCourtId(courtId);
     setCurrentPage('booking');
     setBookingStep(1);
@@ -1146,7 +1149,8 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const activeCourt = courts.find((c) => c.id === activeCourtId) || courts[0];
+  // 🌟 关键改动 3：允许为 null（还没选球场）
+  const activeCourt = courts.find((c) => c.id === activeCourtId) || null;
 
   const courtSelectedCount = (courtId) =>
     selectedSlots.filter((s) => s.startsWith(`${courtId}-`)).length;
@@ -1293,8 +1297,9 @@ function App() {
                   </p>
 
                   <div className="pt-1 flex justify-center">
+                    {/* 🌟 不再传 1 —— 让用户在 Step 2 自己选球场 */}
                     <button
-                      onClick={() => goToBookingPage(1)}
+                      onClick={() => goToBookingPage()}
                       className="px-7 py-2.5 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 font-extrabold text-xs sm:text-sm rounded-full shadow-xl transition transform active:scale-95 flex items-center space-x-2 cursor-pointer"
                     >
                       <span>{ui.btn_book_now_hero}</span>
@@ -1457,7 +1462,7 @@ function App() {
                 <p className="text-lg font-bold text-slate-500">
                   {lang === 'zh' ? '您还没有任何预订记录' : lang === 'ms' ? 'Anda belum mempunyai sebarang tempahan' : 'You have no bookings yet.'}
                 </p>
-                <button onClick={() => goToBookingPage(1)} className="mt-6 px-6 py-3 bg-[#2563EB] text-white rounded-full font-bold cursor-pointer hover:bg-blue-700 transition">
+                <button onClick={() => goToBookingPage()} className="mt-6 px-6 py-3 bg-[#2563EB] text-white rounded-full font-bold cursor-pointer hover:bg-blue-700 transition">
                   {lang === 'zh' ? '立即预订' : lang === 'ms' ? 'Tempah Sekarang' : 'Book Now'}
                 </button>
               </div>
@@ -1465,7 +1470,7 @@ function App() {
               <div className="space-y-5">
                 {userBookings.map((booking) => {
                   const groupedSlots = {};
-                  booking.slots.forEach(slot => {
+                  (booking.slots || []).forEach(slot => {
                     const [cId, h] = slot.split('-');
                     if (!groupedSlots[cId]) groupedSlots[cId] = [];
                     groupedSlots[cId].push(parseInt(h));
@@ -1520,7 +1525,7 @@ function App() {
                       <div className="flex-1 p-5 sm:p-6 flex flex-col md:flex-row justify-between gap-6">
 
                         <div className="space-y-3 flex-1">
-                          <div className="flex items-center gap-3 mb-1">
+                          <div className="flex items-center gap-3 mb-1 flex-wrap">
                             <span className="font-mono font-black text-xl text-slate-800 tracking-tight whitespace-nowrap">{booking.booking_id}</span>
                             <span className={`px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wider ${
                               booking.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' :
@@ -1742,7 +1747,7 @@ function App() {
 
             {bookingStep === 2 && (
               <div className="animate-in slide-in-from-left-4 duration-300">
-                <div className="relative mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
+                <div className="relative mb-6 sm:mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
                   <button
                     onClick={() => {
                       setBookingStep(1);
@@ -1765,10 +1770,27 @@ function App() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8">
-                  <div className="space-y-6 sm:space-y-8 min-w-0">
-                    <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
+                  <div className="space-y-4 sm:space-y-5 min-w-0">
 
-                      <div className="flex items-center space-x-1.5 bg-slate-200/80 p-1.5 rounded-full border border-slate-300/80 flex-wrap">
+                    {/* ============================================================
+                        🌟 球场选择器：带照片的卡片（改自原来的小药丸 tab）
+                        ============================================================ */}
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2 mb-2 flex-wrap">
+                        <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.12em] text-slate-500 flex items-center gap-1.5">
+                          <span className="w-4 h-4 rounded-full bg-[#2563EB] text-white text-[9px] font-black flex items-center justify-center">1</span>
+                          {lang === 'zh' ? '选择球场' : lang === 'ms' ? 'Pilih Gelanggang' : 'Select Court'}
+                        </p>
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-400">
+                          {lang === 'zh'
+                            ? '已选时段会归到对应球场'
+                            : lang === 'ms'
+                            ? 'Slot dikira ikut gelanggang'
+                            : 'Slots count per court'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                         {courts.map((court) => {
                           const count = courtSelectedCount(court.id);
                           const isActive = activeCourtId === court.id;
@@ -1776,217 +1798,319 @@ function App() {
                             <button
                               key={court.id}
                               onClick={() => setActiveCourtId(court.id)}
-                              className={`relative px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center space-x-1 sm:space-x-2 ${
+                              className={`relative text-left rounded-2xl overflow-hidden border-2 transition-all cursor-pointer p-0 ${
                                 isActive
-                                  ? 'bg-[#2563EB] text-white shadow-sm'
-                                  : 'text-slate-600 hover:text-slate-900'
+                                  ? 'border-[#2563EB] shadow-xl shadow-blue-500/40 -translate-y-0.5 ring-4 ring-blue-500/15'
+                                  : 'bg-white border-slate-200 hover:border-blue-300 hover:-translate-y-0.5 hover:shadow-md'
                               }`}
                             >
-                              <span>
-                                {ui.court} {court.shortName}
-                              </span>
-                              {count > 0 && (
-                                <span
-                                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
+                              {/* 缩略图 */}
+                              <div className="relative h-[74px] sm:h-[92px] overflow-hidden bg-slate-900">
+                                <img
+                                  src={court.image}
+                                  alt={court.name[lang]}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className={`w-full h-full object-cover transition duration-300 ${
+                                    isActive ? 'scale-105' : ''
+                                  }`}
+                                />
+                                <div
+                                  className={`absolute inset-0 ${
                                     isActive
-                                      ? 'bg-white text-[#2563EB]'
-                                      : 'bg-[#2563EB] text-white'
+                                      ? 'bg-gradient-to-t from-blue-700/90 via-blue-700/25 to-transparent'
+                                      : 'bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent'
+                                  }`}
+                                />
+
+                                {/* 绿色对勾 = 全站唯一的「已确认」符号，固定右上角 */}
+                                {isActive && (
+                                  <span className="absolute top-1.5 right-1.5 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#A3E635] text-slate-950 border-2 border-white shadow-md flex items-center justify-center">
+                                    <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[4]" />
+                                  </span>
+                                )}
+
+                                {/* 字母徽标：即使图片加载失败也能认出是哪一场 */}
+                                <span
+                                  className={`absolute left-1.5 bottom-1.5 min-w-[22px] h-[22px] px-1.5 rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-black shadow-md ${
+                                    isActive ? 'bg-[#A3E635] text-slate-950' : 'bg-white/95 text-slate-900'
                                   }`}
                                 >
-                                  {count}
+                                  {court.shortName}
                                 </span>
-                              )}
+
+                                {count > 0 && (
+                                  <span
+                                    className={`absolute right-1.5 bottom-1.5 text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-md ${
+                                      isActive ? 'bg-[#A3E635] text-slate-950' : 'bg-[#2563EB] text-white'
+                                    }`}
+                                  >
+                                    {count} {lang === 'zh' ? '段' : 'slot'}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* 文字区 */}
+                              <div
+                                className={`px-2 py-1.5 ${
+                                  isActive ? 'bg-gradient-to-br from-[#2563EB] to-[#1D4ED8]' : 'bg-white'
+                                }`}
+                              >
+                                <p
+                                  className={`text-[11px] sm:text-xs font-extrabold truncate ${
+                                    isActive ? 'text-white' : 'text-slate-800'
+                                  }`}
+                                >
+                                  {ui.court} {court.shortName}
+                                </p>
+                                <p
+                                  className={`text-[9px] sm:text-[10px] font-bold truncate ${
+                                    isActive ? 'text-blue-100' : 'text-slate-400'
+                                  }`}
+                                >
+                                  {court.tag}
+                                </p>
+                                <p
+                                  className={`text-[9px] sm:text-[10px] font-extrabold mt-0.5 truncate ${
+                                    isActive ? 'text-[#A3E635]' : 'text-slate-300'
+                                  }`}
+                                >
+                                  {isActive
+                                    ? `● ${lang === 'zh' ? '正在预约此场' : lang === 'ms' ? 'Sedang ditempah' : 'Now booking'}`
+                                    : lang === 'zh'
+                                    ? '点击切换'
+                                    : lang === 'ms'
+                                    ? 'Klik tukar'
+                                    : 'Tap to switch'}
+                                </p>
+                              </div>
                             </button>
                           );
                         })}
                       </div>
+                    </div>
 
-                      <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm font-bold text-slate-600 flex-wrap">
-                        <div className="flex items-center space-x-2">
-                          <span className="w-4 h-4 rounded-md bg-emerald-50/40 border-2 border-emerald-400/80 shadow-sm"></span>
-                          <span>{ui.status_available}</span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className="w-4 h-4 rounded-md bg-[#2563EB] shadow-md"></span>
-                          <span>{ui.status_selected}</span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className="w-4 h-4 rounded-md bg-slate-200 border border-slate-300"></span>
-                          <span>{ui.status_booked}</span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className="w-4 h-4 rounded-md bg-orange-100 border-2 border-orange-400"></span>
-                          <span>{ui.status_maintenance}</span>
-                        </div>
+                    {/* 图例 */}
+                    <div className="flex items-center gap-3 sm:gap-4 text-[11px] sm:text-sm font-bold text-slate-600 flex-wrap">
+                      <div className="flex items-center space-x-2">
+                        <span className="w-4 h-4 rounded-md bg-emerald-50/40 border-2 border-emerald-400/80 shadow-sm"></span>
+                        <span>{ui.status_available}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="w-4 h-4 rounded-md bg-[#2563EB] shadow-md"></span>
+                        <span>{ui.status_selected}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="w-4 h-4 rounded-md bg-slate-200 border border-slate-300"></span>
+                        <span>{ui.status_booked}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="w-4 h-4 rounded-md bg-orange-100 border-2 border-orange-400"></span>
+                        <span>{ui.status_maintenance}</span>
                       </div>
                     </div>
 
-                    <div className="bg-white rounded-3xl shadow-lg ring-4 ring-blue-500/10 overflow-hidden transition-all">
-                      <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-7 py-4 sm:py-5 flex justify-between items-center flex-wrap gap-2 sm:gap-3 shadow-md">
-                        <div>
-                          <div className="flex items-center space-x-2 sm:space-x-2.5">
-                            <div className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#A3E635] text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-sm flex items-center space-x-1">
-                              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-slate-950" />
-                              <span>Step 2</span>
-                            </div>
-                            <h3 className="font-black text-base sm:text-lg text-white tracking-wide">
-                              {activeCourt.name[lang]}
-                            </h3>
-                          </div>
-                          <p className="text-[11px] sm:text-xs text-blue-100 font-medium mt-1">
-                            {ui.step_select_time_sub}
-                          </p>
+                    {/* 🌟 还没选球场时的引导空状态（替代以前「偷偷等于 Court A」） */}
+                    {!activeCourt ? (
+                      <div className="bg-white rounded-3xl border-2 border-dashed border-slate-300 p-8 sm:p-12 text-center shadow-sm">
+                        <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                          <Trophy className="w-7 h-7 text-slate-300" />
                         </div>
-
-                        <span className="px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold border bg-white/10 text-white border-white/20 backdrop-blur-md">
-                          {activeCourt.tag}
-                        </span>
+                        <p className="font-black text-slate-700 text-base sm:text-lg">
+                          {lang === 'zh'
+                            ? '请先选择要预约的球场'
+                            : lang === 'ms'
+                            ? 'Sila pilih gelanggang dahulu'
+                            : 'Please choose a court first'}
+                        </p>
+                        <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1 max-w-sm mx-auto">
+                          {lang === 'zh'
+                            ? '点上方带照片的卡片，选好球场后可用时段就会出现在这里'
+                            : lang === 'ms'
+                            ? 'Klik kad bergambar di atas, slot tersedia akan dipaparkan di sini'
+                            : 'Tap a court card above — available slots will appear here'}
+                        </p>
                       </div>
-
-                      {loadingAvailability ? (
-                        <div className="p-4 sm:p-7 space-y-5 sm:space-y-7">
-                          {[0, 1, 2].map((g) => (
-                            <div key={g}>
-                              <div className="h-5 w-40 bg-slate-200 rounded animate-pulse mb-4"></div>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                {[0, 1, 2, 3, 4, 5].map((i) => (
-                                  <div
-                                    key={i}
-                                    className="h-20 bg-slate-100 rounded-xl animate-pulse"
-                                  ></div>
-                                ))}
-                              </div>
+                    ) : (
+                      <div className="bg-white rounded-3xl shadow-lg ring-4 ring-blue-500/10 overflow-hidden transition-all">
+                        {/* 面板标题：放大「你正在预约哪一场」 */}
+                        <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-6 py-4 sm:py-5 flex justify-between items-center flex-wrap gap-3 shadow-md">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white text-[#2563EB] font-black text-lg sm:text-2xl flex items-center justify-center shadow-lg flex-shrink-0">
+                              {activeCourt.shortName}
                             </div>
-                          ))}
+                            <div className="min-w-0">
+                              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] text-blue-200">
+                                {lang === 'zh'
+                                  ? '你正在预约'
+                                  : lang === 'ms'
+                                  ? 'Anda sedang menempah'
+                                  : 'You are booking'}
+                              </p>
+                              <h3 className="font-black text-base sm:text-xl text-white tracking-tight leading-tight flex items-center gap-2 flex-wrap">
+                                <span className="truncate">{activeCourt.name[lang]}</span>
+                                <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[9px] sm:text-[10px] font-bold text-blue-50">
+                                  {activeCourt.tag}
+                                </span>
+                              </h3>
+                              <p className="text-[10px] sm:text-xs text-blue-100 font-medium mt-0.5 truncate">
+                                {ui.step_select_time_sub}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span className="px-3 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold border bg-white/10 text-white border-white/20 backdrop-blur-md whitespace-nowrap">
+                            {courtSelectedCount(activeCourt.id) > 0
+                              ? `${courtSelectedCount(activeCourt.id)} ${lang === 'zh' ? '个时段' : lang === 'ms' ? 'slot' : 'slot(s)'}`
+                              : `${ui.court} ${activeCourt.shortName}`}
+                          </span>
                         </div>
-                      ) : (
-                        <div className="p-4 sm:p-7 space-y-6 sm:space-y-8 bg-slate-50/50">
-                          {TIME_GROUPS.map((group) => (
-                            <div
-                              key={group.key}
-                              className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm"
-                            >
-                              <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-100">
-                                <div className="flex items-center space-x-2 sm:space-x-3">
-                                  <div className={`p-1.5 sm:p-2 rounded-xl border ${group.iconBg} shadow-sm`}>
-                                    {group.icon}
-                                  </div>
-                                  <div>
-                                    <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
-                                      {group.label[lang]}
-                                    </h4>
-                                    <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">
-                                      {formatHourPoint(group.hours[0])} –{' '}
-                                      {formatHourPoint(group.hours[group.hours.length - 1] + 1)}
-                                    </p>
-                                  </div>
+
+                        {loadingAvailability ? (
+                          <div className="p-4 sm:p-7 space-y-5 sm:space-y-7">
+                            {[0, 1, 2].map((g) => (
+                              <div key={g}>
+                                <div className="h-5 w-40 bg-slate-200 rounded animate-pulse mb-4"></div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                                    <div
+                                      key={i}
+                                      className="h-20 bg-slate-100 rounded-xl animate-pulse"
+                                    ></div>
+                                  ))}
                                 </div>
                               </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="p-4 sm:p-7 space-y-6 sm:space-y-8 bg-slate-50/50">
+                            {TIME_GROUPS.map((group) => (
+                              <div
+                                key={group.key}
+                                className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm"
+                              >
+                                <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-100">
+                                  <div className="flex items-center space-x-2 sm:space-x-3">
+                                    <div className={`p-1.5 sm:p-2 rounded-xl border ${group.iconBg} shadow-sm`}>
+                                      {group.icon}
+                                    </div>
+                                    <div>
+                                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
+                                        {group.label[lang]}
+                                      </h4>
+                                      <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">
+                                        {formatHourPoint(group.hours[0])} –{' '}
+                                        {formatHourPoint(group.hours[group.hours.length - 1] + 1)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
 
-                              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3.5">
-                                {group.hours.map((hour) => {
-                                  const booked = isSlotBooked(activeCourt.id, hour);
-                                  const blocked = isSlotBlocked(activeCourt.id, hour);
-                                  const past = isSlotPast(hour);
-                                  const isSelected = selectedSlots.includes(
-                                    `${activeCourt.id}-${hour}`
-                                  );
-                                  const price = getSlotPrice(selectedDate, hour);
-                                  const isPeak = hour >= PRICING.peakHour.from;
-                                  const disabled = booked || past || blocked;
-                                  const blockReason = blocked
-                                    ? getBlockReason(activeCourt.id, hour)
-                                    : '';
+                                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3.5">
+                                  {group.hours.map((hour) => {
+                                    const booked = isSlotBooked(activeCourt.id, hour);
+                                    const blocked = isSlotBlocked(activeCourt.id, hour);
+                                    const past = isSlotPast(hour);
+                                    const isSelected = selectedSlots.includes(
+                                      `${activeCourt.id}-${hour}`
+                                    );
+                                    const price = getSlotPrice(selectedDate, hour);
+                                    const isPeak = hour >= PRICING.peakHour.from;
+                                    const disabled = booked || past || blocked;
+                                    const blockReason = blocked
+                                      ? getBlockReason(activeCourt.id, hour)
+                                      : '';
 
-                                  return (
-                                    <button
-                                      key={hour}
-                                      disabled={disabled}
-                                      onClick={() => handleSlotClick(activeCourt.id, hour)}
-                                      title={blocked ? blockReason : ''}
-                                      className={`relative py-2.5 sm:py-3.5 px-2 sm:px-3 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex flex-col items-center justify-center border-2 cursor-pointer group ${
-                                        blocked
-                                          ? 'bg-orange-50 border-orange-300 text-orange-800 cursor-not-allowed'
-                                          : booked
-                                          ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
-                                          : past
-                                          ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
-                                          : isSelected
-                                          ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xl shadow-blue-500/30 scale-[1.02] ring-4 ring-blue-500/20'
-                                          : 'bg-emerald-50/40 border-emerald-400/80 hover:border-emerald-500 text-slate-800 hover:bg-emerald-100/60 shadow-sm hover:shadow-md hover:-translate-y-0.5'
-                                      }`}
-                                    >
-                                      {isPeak && !disabled && (
-                                        <span
-                                          className={`absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm ${
-                                            isSelected
-                                              ? 'bg-[#A3E635] text-slate-950'
-                                              : 'bg-rose-500 text-white'
-                                          }`}
-                                        >
-                                          PEAK
-                                        </span>
-                                      )}
-
-                                      {blocked ? (
-                                        <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-orange-500 text-white">
-                                          {ui.maint_label}
-                                        </span>
-                                      ) : past && !booked ? (
-                                        <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-slate-200 text-slate-500">
-                                          {lang === 'zh' ? '已过' : lang === 'ms' ? 'TAMAT' : 'PAST'}
-                                        </span>
-                                      ) : null}
-
-                                      <div className="flex items-center space-x-1 sm:space-x-1.5 my-0.5">
-                                        {blocked ? (
-                                          <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600 flex-shrink-0" />
-                                        ) : booked ? (
-                                          <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
-                                        ) : past ? (
-                                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 flex-shrink-0" />
-                                        ) : isSelected ? (
-                                          <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[3] flex-shrink-0" />
-                                        ) : (
-                                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 group-hover:scale-110 transition flex-shrink-0" />
-                                        )}
-                                        <span
-                                          className={`tracking-tight text-[10px] sm:text-sm font-extrabold ${
-                                            booked && !blocked ? 'line-through' : ''
-                                          }`}
-                                        >
-                                          {formatFullTimeRange(hour)}
-                                        </span>
-                                      </div>
-
-                                      {blocked && blockReason && (
-                                        <span className="text-[9px] sm:text-[10px] text-orange-700 font-bold mt-0.5 line-clamp-1 max-w-full px-1">
-                                          {blockReason}
-                                        </span>
-                                      )}
-
-                                      <span
-                                        className={`text-[10px] sm:text-xs font-black mt-1 px-2 sm:px-2.5 py-0.5 rounded-full ${
-                                          isSelected
-                                            ? 'bg-white/20 text-white'
-                                            : blocked
-                                            ? 'bg-orange-100 text-orange-800'
-                                            : booked || past
-                                            ? 'text-slate-400'
-                                            : 'bg-emerald-100 text-emerald-800 font-extrabold'
+                                    return (
+                                      <button
+                                        key={hour}
+                                        disabled={disabled}
+                                        onClick={() => handleSlotClick(activeCourt.id, hour)}
+                                        title={blocked ? blockReason : ''}
+                                        className={`relative py-2.5 sm:py-3.5 px-2 sm:px-3 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex flex-col items-center justify-center border-2 cursor-pointer group ${
+                                          blocked
+                                            ? 'bg-orange-50 border-orange-300 text-orange-800 cursor-not-allowed'
+                                            : booked
+                                            ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                                            : past
+                                            ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
+                                            : isSelected
+                                            ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xl shadow-blue-500/30 scale-[1.02] ring-4 ring-blue-500/20'
+                                            : 'bg-emerald-50/40 border-emerald-400/80 hover:border-emerald-500 text-slate-800 hover:bg-emerald-100/60 shadow-sm hover:shadow-md hover:-translate-y-0.5'
                                         }`}
                                       >
-                                        RM {price}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
+                                        {isPeak && !disabled && (
+                                          <span
+                                            className={`absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm ${
+                                              isSelected
+                                                ? 'bg-[#A3E635] text-slate-950'
+                                                : 'bg-rose-500 text-white'
+                                            }`}
+                                          >
+                                            PEAK
+                                          </span>
+                                        )}
+
+                                        {blocked ? (
+                                          <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-orange-500 text-white">
+                                            {ui.maint_label}
+                                          </span>
+                                        ) : past && !booked ? (
+                                          <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shadow-sm bg-slate-200 text-slate-500">
+                                            {lang === 'zh' ? '已过' : lang === 'ms' ? 'TAMAT' : 'PAST'}
+                                          </span>
+                                        ) : null}
+
+                                        <div className="flex items-center space-x-1 sm:space-x-1.5 my-0.5">
+                                          {blocked ? (
+                                            <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600 flex-shrink-0" />
+                                          ) : booked ? (
+                                            <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
+                                          ) : past ? (
+                                            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 flex-shrink-0" />
+                                          ) : isSelected ? (
+                                            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[3] flex-shrink-0" />
+                                          ) : (
+                                            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 group-hover:scale-110 transition flex-shrink-0" />
+                                          )}
+                                          <span
+                                            className={`tracking-tight text-[10px] sm:text-sm font-extrabold ${
+                                              booked && !blocked ? 'line-through' : ''
+                                            }`}
+                                          >
+                                            {formatFullTimeRange(hour)}
+                                          </span>
+                                        </div>
+
+                                        {blocked && blockReason && (
+                                          <span className="text-[9px] sm:text-[10px] text-orange-700 font-bold mt-0.5 line-clamp-1 max-w-full px-1">
+                                            {blockReason}
+                                          </span>
+                                        )}
+
+                                        <span
+                                          className={`text-[10px] sm:text-xs font-black mt-1 px-2 sm:px-2.5 py-0.5 rounded-full ${
+                                            isSelected
+                                              ? 'bg-white/20 text-white'
+                                              : blocked
+                                              ? 'bg-orange-100 text-orange-800'
+                                              : booked || past
+                                              ? 'text-slate-400'
+                                              : 'bg-emerald-100 text-emerald-800 font-extrabold'
+                                          }`}
+                                        >
+                                          RM {price}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <aside className="lg:col-span-1">
@@ -2022,15 +2146,20 @@ function App() {
                                   key={slotKey}
                                   className="flex justify-between items-center text-sm bg-slate-50 p-3 rounded-xl border border-slate-200"
                                 >
-                                  <div>
-                                    <p className="font-bold text-slate-800">
-                                      {ui.court} {courtObj?.shortName}
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                                      <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-[#2563EB] text-white text-[9px] font-black flex-shrink-0">
+                                        {courtObj?.shortName}
+                                      </span>
+                                      <span className="truncate">
+                                        {ui.court} {courtObj?.shortName}
+                                      </span>
                                     </p>
                                     <p className="text-slate-500 text-xs mt-0.5">
                                       {formatFullTimeRange(hour)}
                                     </p>
                                   </div>
-                                  <div className="flex items-center space-x-2.5">
+                                  <div className="flex items-center space-x-2.5 flex-shrink-0">
                                     <span className="font-black text-[#2563EB] text-sm">
                                       RM {slotPrice}
                                     </span>
@@ -2121,9 +2250,21 @@ function App() {
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {selectedSlots.length}{' '}
-                  {selectedSlots.length === 1 ? 'slot' : 'slots'}
+                <p className="text-[10px] sm:text-xs text-slate-300 font-medium flex items-center gap-1 flex-wrap">
+                  {[...new Set(selectedSlots.map((s) => s.split('-')[0]))].map((cId) => {
+                    const cObj = courts.find((c) => c.id === parseInt(cId, 10));
+                    return (
+                      <span
+                        key={cId}
+                        className="inline-flex items-center justify-center w-4 h-4 rounded bg-[#A3E635] text-slate-950 text-[9px] font-black"
+                      >
+                        {cObj?.shortName}
+                      </span>
+                    );
+                  })}
+                  <span>
+                    {selectedSlots.length} {selectedSlots.length === 1 ? 'slot' : 'slots'}
+                  </span>
                 </p>
                 <p className="text-base sm:text-lg font-extrabold text-[#A3E635]">
                   RM {totalPrice}
@@ -2404,6 +2545,41 @@ function App() {
               </p>
             </div>
 
+            {/* ============================================================
+                🌟 新增：付钱前先确认订了哪一场、哪几段（原来这里完全没有明细）
+                ============================================================ */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-3 mb-4">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                {lang === 'zh' ? '你正在支付这笔预订' : lang === 'ms' ? 'Tempahan yang dibayar' : 'You are paying for'}
+              </p>
+              <div className="flex items-center gap-2 mb-2">
+                <Calendar className="w-4 h-4 text-[#2563EB] flex-shrink-0" />
+                <span className="text-xs font-bold text-slate-700">{selectedDate}</span>
+              </div>
+              <div className="space-y-1 max-h-36 overflow-y-auto">
+                {selectedSlots.map((slotKey) => {
+                  const [cId, hStr] = slotKey.split('-');
+                  const cObj = courts.find((c) => c.id === parseInt(cId, 10));
+                  return (
+                    <div
+                      key={slotKey}
+                      className="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-2 py-1"
+                    >
+                      <span className="font-black text-slate-700">
+                        <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-[#2563EB] text-white text-[9px] font-black mr-1 align-middle">
+                          {cObj?.shortName}
+                        </span>
+                        {formatFullTimeRange(parseInt(hStr, 10))}
+                      </span>
+                      <span className="font-bold text-[#2563EB]">
+                        RM {getSlotPrice(selectedDate, parseInt(hStr, 10))}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <form onSubmit={handlePaymentSubmit}>
               <div className="mb-4">
                 <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1.5">
@@ -2576,7 +2752,6 @@ function App() {
                 {lang === 'zh' ? '预订管理与须知' : lang === 'ms' ? 'Pengurusan Tempahan' : 'Booking Management'}
               </p>
 
-              {/* 🌟 修复：补全截断的管理按钮 */}
               <button
                 onClick={() => {
                   setCompletedBooking(null);
@@ -2764,7 +2939,7 @@ function App() {
                 disabled={submittingExtend}
                 className="flex-1 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-bold transition shadow-md cursor-pointer disabled:opacity-50"
               >
-                {submittingExtend ? '...' : (lang === 'zh' ? '确认延长' : lang === 'ms' ? 'Sahkan Lanjut' : 'Confirm Extend')}
+                {submittingExtend ? '...' : (lang === 'zh' ? '确认延长' : lang === 'ms' ? 'Sahkan Lanjut' : 'Extend Confirm')}
               </button>
             </div>
           </div>
