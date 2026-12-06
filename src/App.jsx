@@ -743,7 +743,7 @@ function App() {
       badgeBg: 'bg-blue-100 text-blue-800 border-blue-200',
       // 📸 建议改成 '/courts/court-a.jpg'（把图片放进 public/courts/）
       image:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSJMFssMIi3Ym-ju6uP7SsOlDpP1ns8Kkzcs2Qc7RPD7hAvZWbuJ1ibMs&s=10',
+        '/courts/court-a.jpeg',
       description: {
         en: 'Indoor court with professional PVC flooring and anti-glare LED lighting.',
         ms: 'Gelanggang dalam bangunan dengan lantai PVC profesional dan pencahayaan LED anti-silau.',
@@ -762,7 +762,7 @@ function App() {
       tag: 'Standard Indoor',
       badgeBg: 'bg-slate-100 text-slate-800 border-slate-200',
       image:
-        'https://firstclasse.com.my/wp-content/uploads/2024/10/FC-In-article-horizontal-6.jpg',
+        '/courts/court-b.jpeg',
       description: {
         en: 'Spacious indoor court with HVLS industrial fans for steady airflow.',
         ms: 'Gelanggang dalam bangunan yang luas dengan kipas industri HVLS untuk pengudaraan stabil.',
@@ -778,10 +778,10 @@ function App() {
       id: 3,
       shortName: 'C',
       name: { en: 'Court C', ms: 'Gelanggang C', zh: '球场 C' },
-      tag: 'Full Air-Con',
+      tag: 'Standard Indoor',
       badgeBg: 'bg-sky-100 text-sky-800 border-sky-200',
       image:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4HZysjLIJMFVEK1lM7Oqy0VVljKtsqAQC_cKyQRr7raz86i3CgWoU0Jiv&s=10',
+        '/courts/court-c.jpeg',
       description: {
         en: 'Fully air-conditioned at 23°C with acoustic panels for zero wind disturbance.',
         ms: 'Berhawa dingin sepenuhnya pada 23°C dengan panel akustik untuk sifar gangguan angin.',
@@ -797,10 +797,10 @@ function App() {
       id: 4,
       shortName: 'D',
       name: { en: 'Court D', ms: 'Gelanggang D', zh: '球场 D' },
-      tag: 'VIP Air-Con',
+      tag: 'Standard Indoor',
       badgeBg: 'bg-indigo-100 text-indigo-800 border-indigo-200',
       image:
-        'https://activelifeconditioning.com/wp-content/uploads/2025/03/img_3276.jpg',
+        '/courts/court-d.jpeg',
       description: {
         en: 'VIP air-conditioned court with match recording setup and lounge access.',
         ms: 'Gelanggang berhawa dingin VIP dengan persediaan rakaman perlawanan dan akses ruang rehat.',
