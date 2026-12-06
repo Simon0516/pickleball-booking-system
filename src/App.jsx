@@ -1245,12 +1245,12 @@ function App() {
             onClick={goToHomePage}
             className="flex items-center gap-2 sm:gap-3 cursor-pointer group flex-shrink min-w-0"
           >
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
-              <img
-  src="/logo.png"
-  alt={`${BRAND.name} Logo`}
-  className="w-full h-full object-contain scale-150"
-/>
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform bg-[#003399]">
+                <img
+                src="/logo.jpeg"
+                alt={`${BRAND.name} Logo`}
+                className="w-full h-full object-cover"
+              />
 </div>
 <div className="min-w-0">
   <h1 className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
