@@ -1476,7 +1476,7 @@ function App() {
                         </button>
 
                         <button
-                          onClick={() => goToBookingPage(court.id, { step: 2, scrollToSlots: true })}
+                          onClick={() => goToBookingPage(court.id, { step: 1 })}
                           className="px-3.5 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-xs font-bold transition shadow-sm cursor-pointer inline-flex items-center space-x-1.5 whitespace-nowrap"
                         >
                           <Calendar className="w-3.5 h-3.5" />
@@ -1551,7 +1551,7 @@ function App() {
                     <button
                       key={court.id}
                       type="button"
-                      onClick={() => goToBookingPage(court.id, { step: 2, scrollToSlots: true })}
+                      onClick={() => goToBookingPage(court.id, { step: 1 })}
                       className="w-full text-left bg-white rounded-2xl border border-slate-200 hover:border-[#2563EB] hover:shadow-md transition p-3 flex items-center gap-3 cursor-pointer group"
                     >
                       <span className="w-9 h-9 rounded-xl bg-[#2563EB] group-hover:bg-[#1D4ED8] text-white font-black text-sm flex items-center justify-center flex-shrink-0 transition">
