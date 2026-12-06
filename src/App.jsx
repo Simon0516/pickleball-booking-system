@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Globe, Lock, Check, Calendar, Clock, ShieldCheck, User, UserPlus, X,
   ShoppingBag, Upload, CreditCard, ChevronRight, Eye, ArrowLeft, Wind,
@@ -134,6 +134,8 @@ function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [previousPage, setPreviousPage] = useState('home');
   const [bookingStep, setBookingStep] = useState(1);
+
+  const slotsSectionRef = useRef(null);
 
   const [user, setUser] = useState(null);
   const [, setAuthLoading] = useState(true);
@@ -359,6 +361,7 @@ function App() {
   const [detailModalCourt, setDetailModalCourt] = useState(null);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [isLayoutModalOpen, setIsLayoutModalOpen] = useState(false);
+  const [highlightedCourtId, setHighlightedCourtId] = useState(null);
   const [floorPlanError, setFloorPlanError] = useState(false);
 
   const [extendTargetBooking, setExtendTargetBooking] = useState(null);
@@ -796,12 +799,19 @@ function App() {
 
   const FLOOR_PLAN_IMG = '/court-layout.png';
 
+  const openFloorPlanForCourt = useCallback((courtId = null) => {
+    setHighlightedCourtId(courtId);
+    setIsLayoutModalOpen(true);
+  }, []);
+
   const handleShareBooking = (bookingObj) => {
     const slotsSummary = (bookingObj.slots || [])
       .map((s) => {
         const [cId, h] = s.split('-');
-        const cObj = courts.find((c) => c.id === parseInt(cId, 10));
-        return `Court ${cObj?.shortName || cId} (${formatFullTimeRange(parseInt(h, 10))})`;
+        const numId = parseInt(cId, 10);
+        const cObj = courts.find((c) => c.id === numId);
+        const pos = COURT_POSITION[numId]?.[lang] || COURT_POSITION[numId]?.en || '';
+        return `Court ${cObj?.shortName || cId} (${pos}) — ${formatFullTimeRange(parseInt(h, 10))}`;
       })
       .join(', ');
 
@@ -810,10 +820,10 @@ function App() {
     navigator.clipboard?.writeText(shareText);
     showToast(
       lang === 'zh'
-        ? '预订详情已复制，可直接粘贴发送给球友！'
+        ? '预订详情与场地位置已复制，可直接粘贴发送给球友！'
         : lang === 'ms'
-        ? 'Butiran tempahan disalin! Sedia untuk dikongsi.'
-        : 'Booking details copied! Ready to share with friends.',
+        ? 'Butiran tempahan & lokasi gelanggang disalin! Sedia untuk dikongsi.'
+        : 'Booking details & court location copied! Ready to share with friends.',
       'success'
     );
   };
@@ -1158,12 +1168,17 @@ function App() {
     }
   };
 
-  const goToBookingPage = (courtId = null) => {
+  const goToBookingPage = (courtId = null, options = {}) => {
     setActiveCourtId(courtId);
     setPreviousPage(currentPage);
     setCurrentPage('booking');
-    setBookingStep(1);
+    setBookingStep(options.step || 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (options.scrollToSlots) {
+      setTimeout(() => {
+        slotsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 140);
+    }
   };
 
   const goToHomePage = () => {
@@ -1461,7 +1476,7 @@ function App() {
                         </button>
 
                         <button
-                          onClick={() => goToBookingPage(court.id)}
+                          onClick={() => goToBookingPage(court.id, { step: 2, scrollToSlots: true })}
                           className="px-3.5 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-xs font-bold transition shadow-sm cursor-pointer inline-flex items-center space-x-1.5 whitespace-nowrap"
                         >
                           <Calendar className="w-3.5 h-3.5" />
@@ -1511,7 +1526,7 @@ function App() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setIsLayoutModalOpen(true)}
+                      onClick={() => openFloorPlanForCourt(null)}
                       className="relative block w-full cursor-pointer group rounded-2xl overflow-hidden border border-slate-200 bg-slate-50"
                       title={lang === 'zh' ? '点击放大' : 'Click to enlarge'}
                     >
@@ -1535,30 +1550,33 @@ function App() {
                   {courts.map((court) => (
                     <button
                       key={court.id}
-                      onClick={() => goToBookingPage(court.id)}
-                      className="w-full text-left bg-white rounded-2xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition p-3 flex items-center gap-3 cursor-pointer"
+                      type="button"
+                      onClick={() => goToBookingPage(court.id, { step: 2, scrollToSlots: true })}
+                      className="w-full text-left bg-white rounded-2xl border border-slate-200 hover:border-[#2563EB] hover:shadow-md transition p-3 flex items-center gap-3 cursor-pointer group"
                     >
-                      <span className="w-9 h-9 rounded-xl bg-[#2563EB] text-white font-black text-sm flex items-center justify-center flex-shrink-0">
+                      <span className="w-9 h-9 rounded-xl bg-[#2563EB] group-hover:bg-[#1D4ED8] text-white font-black text-sm flex items-center justify-center flex-shrink-0 transition">
                         {court.shortName}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-xs sm:text-sm font-extrabold text-slate-800 truncate">
+                        <span className="block text-xs sm:text-sm font-extrabold text-slate-800 group-hover:text-[#2563EB] truncate transition">
                           {court.name[lang]}
                         </span>
                         <span className="block text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5">
                           {COURT_POSITION[court.id][lang] || COURT_POSITION[court.id].en}
                         </span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-slate-300 flex-shrink-0" />
+                      <span className="text-[10px] font-extrabold text-[#2563EB] bg-blue-50 px-2 py-1 rounded-lg flex-shrink-0">
+                        {ui.btn_book_this}
+                      </span>
                     </button>
                   ))}
 
                   <p className="text-[11px] text-slate-400 font-medium px-1 pt-1 leading-relaxed">
                     {lang === 'zh'
-                      ? '小提示：报到时说「我在 B 场」比说「中间那场」清楚得多。'
+                      ? '小提示：点击任一球场卡片可直接前往该场时段选择；报到时说「我在 B 场」比说「中间那场」清楚得多。'
                       : lang === 'ms'
-                      ? 'Tip: sebut "Gelanggang B" lebih jelas daripada "yang tengah".'
-                      : 'Tip: saying "Court B" beats "the middle one" every time.'}
+                      ? 'Tip: klik mana-mana gelanggang untuk terus pilih slot; sebut "Gelanggang B" lebih jelas daripada "yang tengah".'
+                      : 'Tip: tap any court card to jump straight to its slots; saying "Court B" beats "the middle one" every time.'}
                   </p>
                 </div>
               </div>
@@ -1725,6 +1743,19 @@ function App() {
                               <span>{lang === 'zh' ? '发票' : lang === 'ms' ? 'Invois' : 'Invoice'}</span>
                             </button>
 
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const firstCourtId = parseInt((booking.slots?.[0] || '1-8').split('-')[0], 10);
+                                openFloorPlanForCourt(firstCourtId);
+                              }}
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer border border-slate-200 whitespace-nowrap"
+                              title="View Hall Floor Plan"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
+                              <span>{lang === 'zh' ? '平面图' : lang === 'ms' ? 'Pelan' : 'Plan'}</span>
+                            </button>
+
                             <a
                               href={VENUE_INFO.mapsUrl}
                               target="_blank"
@@ -1877,7 +1908,7 @@ function App() {
             )}
 
             {bookingStep === 2 && (
-              <div className="animate-in slide-in-from-left-4 duration-300">
+              <div ref={slotsSectionRef} className="animate-in slide-in-from-left-4 duration-300">
                 <div className="relative mb-6 sm:mb-8 pb-6 border-b border-slate-200 flex flex-col items-center justify-center min-h-[88px]">
                   <button
                     onClick={() => {
@@ -1919,7 +1950,7 @@ function App() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => setIsLayoutModalOpen(true)}
+                            onClick={() => openFloorPlanForCourt(activeCourtId)}
                             className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer whitespace-nowrap"
                           >
                             <MapPin className="w-3 h-3" />
@@ -2475,7 +2506,7 @@ function App() {
                   onClick={() => {
                     const targetId = detailModalCourt.id;
                     setDetailModalCourt(null);
-                    goToBookingPage(targetId);
+                    goToBookingPage(targetId, { step: 2, scrollToSlots: true });
                   }}
                   className="flex-1 py-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-full text-sm font-bold transition shadow-md cursor-pointer"
                 >
@@ -2483,7 +2514,7 @@ function App() {
                 </button>
 
                 <button
-                  onClick={() => setIsLayoutModalOpen(true)}
+                  onClick={() => openFloorPlanForCourt(detailModalCourt.id)}
                   className="flex-1 py-3.5 bg-white hover:bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <MapPin className="w-4 h-4" />
@@ -2865,16 +2896,25 @@ function App() {
                 </p>
                 {(completedBooking.slots || []).map((slotKey) => {
                   const [cId, hStr] = slotKey.split('-');
-                  const cObj = courts.find((c) => c.id === parseInt(cId, 10));
+                  const numId = parseInt(cId, 10);
+                  const cObj = courts.find((c) => c.id === numId);
+                  const pos = COURT_POSITION[numId]?.[lang] || COURT_POSITION[numId]?.en || '';
                   return (
                     <div
                       key={slotKey}
-                      className="flex justify-between items-center bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                      className="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs"
                     >
-                      <span className="font-extrabold text-slate-800">
-                        {ui.court} {cObj?.shortName || cId} • Pickleball Court Rental
-                      </span>
-                      <span className="font-bold text-[#2563EB]">
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-slate-800 block">
+                          {ui.court} {cObj?.shortName || cId} • Pickleball Court Rental
+                        </span>
+                        {pos && (
+                          <span className="text-[10px] text-slate-500 font-medium block truncate">
+                            {pos}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-bold text-[#2563EB] whitespace-nowrap">
                         {formatFullTimeRange(parseInt(hStr, 10))}
                       </span>
                     </div>
@@ -2908,7 +2948,10 @@ function App() {
 
       {isLayoutModalOpen && (
         <div
-          onClick={() => setIsLayoutModalOpen(false)}
+          onClick={() => {
+            setIsLayoutModalOpen(false);
+            setHighlightedCourtId(null);
+          }}
           className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-3 sm:p-4 z-[100] animate-in fade-in duration-200"
         >
           <div
@@ -2916,7 +2959,10 @@ function App() {
             className="relative bg-white rounded-3xl shadow-2xl border border-slate-200 p-3 sm:p-4 max-w-lg w-full max-h-[92vh] overflow-y-auto"
           >
             <button
-              onClick={() => setIsLayoutModalOpen(false)}
+              onClick={() => {
+                setIsLayoutModalOpen(false);
+                setHighlightedCourtId(null);
+              }}
               className="absolute top-3 right-3 z-10 p-2 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -2943,20 +2989,45 @@ function App() {
             )}
 
             <div className="grid grid-cols-2 gap-1.5 mt-3">
-              {courts.map((court) => (
-                <div
-                  key={court.id}
-                  className="flex items-center gap-2 bg-slate-50 rounded-xl px-2 py-1.5 border border-slate-200"
-                >
-                  <span className="w-5 h-5 rounded-md bg-[#2563EB] text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">
-                    {court.shortName}
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 leading-tight">
-                    {COURT_POSITION[court.id][lang] || COURT_POSITION[court.id].en}
-                  </span>
-                </div>
-              ))}
+              {courts.map((court) => {
+                const isHighlighted = highlightedCourtId === court.id;
+                return (
+                  <button
+                    key={court.id}
+                    type="button"
+                    onClick={() => setHighlightedCourtId(court.id)}
+                    className={`flex items-center gap-2 rounded-xl px-2 py-1.5 border text-left transition cursor-pointer ${
+                      isHighlighted
+                        ? 'bg-blue-50 border-[#2563EB] ring-2 ring-blue-500/20'
+                        : 'bg-slate-50 border-slate-200 hover:border-blue-200'
+                    }`}
+                  >
+                    <span className="w-5 h-5 rounded-md bg-[#2563EB] text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">
+                      {court.shortName}
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 leading-tight">
+                      {COURT_POSITION[court.id][lang] || COURT_POSITION[court.id].en}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+
+            {highlightedCourtId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetId = highlightedCourtId;
+                  setIsLayoutModalOpen(false);
+                  setHighlightedCourtId(null);
+                  setDetailModalCourt(null);
+                  goToBookingPage(targetId, { step: 2, scrollToSlots: true });
+                }}
+                className="w-full mt-3 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-extrabold transition shadow-sm cursor-pointer"
+              >
+                {ui.btn_book_this} {courts.find((c) => c.id === highlightedCourtId)?.shortName}
+              </button>
+            )}
 
             <p className="text-[10px] text-slate-400 font-medium text-center mt-3 leading-relaxed">
               {lang === 'zh'
