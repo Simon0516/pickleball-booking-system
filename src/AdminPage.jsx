@@ -137,7 +137,7 @@ const I18N = {
     peakDayLabel: 'Best Day',
     shareLabel: 'Share',
     totalSlotsLabel: 'Total Slots',
-    hoverHint: 'Hover points or bars for details',
+    hoverHint: 'Hover or click points & bars to inspect details',
   },
 
   bm: {
@@ -226,7 +226,7 @@ const I18N = {
     peakDayLabel: 'Hari Tertinggi',
     shareLabel: 'Bahagian',
     totalSlotsLabel: 'Jumlah Slot',
-    hoverHint: 'Arahkan pada titik atau bar untuk butiran',
+    hoverHint: 'Arah atau klik titik & bar untuk lihat butiran',
   },
 
   zh: {
@@ -315,7 +315,7 @@ const I18N = {
     peakDayLabel: '单日最高',
     shareLabel: '占比',
     totalSlotsLabel: '总时段数',
-    hoverHint: '悬停数据点或柱体查看详情',
+    hoverHint: '悬停或点击数据点与柱体查看详情',
   },
 };
 
@@ -343,181 +343,188 @@ const formatHourLabel = (h) => {
 function DailyRevenueChartCard({ dailyEntries = [], confirmedRevenue = 0, t }) {
   const [hoveredDate, setHoveredDate] = useState(null);
 
-  const entries = dailyEntries || [];
   const totalRev = Number(confirmedRevenue || 0);
-  const dayCount = entries.length;
-  const maxVal = Math.max(...entries.map(([, v]) => Number(v || 0)), 1);
-  const bestEntry =
-    dayCount > 0
-      ? entries.reduce((best, cur) =>
-          Number(cur[1] || 0) > Number(best[1] || 0) ? cur : best
-        )
-      : null;
-  const avgVal = dayCount > 0 ? Math.round(totalRev / dayCount) : 0;
 
-  const w = 460;
-  const h = 185;
-  const padX = 40;
-  const padTop = 24;
+  const seriesEntries = useMemo(() => {
+    const rawMap = new Map((dailyEntries || []).map(([d, v]) => [d, Number(v || 0)]));
+    const validDates = Array.from(rawMap.keys())
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+
+    if (validDates.length === 0) {
+      return (dailyEntries || []).map(([d, v]) => [d, Number(v || 0)]);
+    }
+
+    const start = new Date(`${validDates[0]}T00:00:00`);
+    const end = new Date(`${validDates[validDates.length - 1]}T00:00:00`);
+
+    const minDays = 5;
+    const diffDays = Math.max(
+      1,
+      Math.round((end.getTime() - start.getTime()) / 86400000) + 1
+    );
+    const totalDays = Math.max(diffDays, minDays);
+
+    const list = [];
+    for (let i = 0; i < totalDays; i += 1) {
+      const cur = new Date(start.getTime() + i * 86400000);
+      const y = cur.getFullYear();
+      const m = String(cur.getMonth() + 1).padStart(2, '0');
+      const day = String(cur.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${day}`;
+      list.push([key, rawMap.get(key) || 0]);
+    }
+    return list;
+  }, [dailyEntries]);
+
+  const dayCount = seriesEntries.length;
+  const rawMax = Math.max(...seriesEntries.map(([, v]) => Number(v || 0)), 1);
+  const maxVal = Math.ceil((rawMax * 1.2) / 10) * 10 || 10;
+
+  const w = 480;
+  const h = 190;
+  const padLeft = 50;
+  const padRight = 24;
+  const padTop = 22;
   const padBottom = 30;
-  const plotW = w - padX * 2;
+  const plotW = w - padLeft - padRight;
   const plotH = h - padTop - padBottom;
 
-  const pts = entries.map(([d, v], idx) => {
+  const pts = seriesEntries.map(([d, v], idx) => {
     const val = Number(v || 0);
     const x =
-      dayCount === 1 ? padX + plotW / 2 : padX + (idx / (dayCount - 1)) * plotW;
+      dayCount === 1
+        ? padLeft + plotW / 2
+        : padLeft + (idx / (dayCount - 1)) * plotW;
     const y = padTop + plotH - (val / maxVal) * plotH;
     const sharePct = totalRev > 0 ? Math.round((val / totalRev) * 100) : 0;
     return { date: d, val, x, y, sharePct };
   });
 
-  const activePt =
-    pts.find((p) => p.date === hoveredDate) ||
-    (pts.length > 0 ? pts[pts.length - 1] : null);
+  const activePt = hoveredDate ? pts.find((p) => p.date === hoveredDate) : null;
 
   const linePath = pts
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
     .join(' ');
 
-  const areaPath =
-    dayCount === 1
-      ? `M ${pts[0].x - 28} ${padTop + plotH} L ${pts[0].x - 28} ${pts[0].y} L ${pts[0].x + 28} ${pts[0].y} L ${pts[0].x + 28} ${padTop + plotH} Z`
-      : `${linePath} L ${pts[pts.length - 1].x} ${padTop + plotH} L ${pts[0].x} ${padTop + plotH} Z`;
-
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-slate-50/70 to-white p-4 sm:p-5 space-y-4">
-      <div className="flex items-start justify-between gap-2">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h5 className="text-sm font-black text-slate-900">{t.dailyTrendGraph}</h5>
-          <p className="text-[11px] text-slate-500 mt-0.5">{t.dailyTrendSub}</p>
+          <h5 className="text-sm font-bold text-slate-900">{t.dailyTrendGraph}</h5>
+          <p className="text-[11px] text-slate-500">{t.dailyTrendSub}</p>
         </div>
-        <span className="text-xs font-black text-[#2563EB] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full whitespace-nowrap">
+        <span className="text-xs font-bold text-slate-700 tabular-nums">
           RM {totalRev}
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-xs">
-        <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2">
-          <p className="text-[10px] font-bold text-slate-400">{t.avgDailyLabel}</p>
-          <p className="font-black text-slate-800 mt-0.5">RM {avgVal}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2">
-          <p className="text-[10px] font-bold text-slate-400">{t.peakDayLabel}</p>
-          <p className="font-black text-emerald-700 mt-0.5 truncate">
-            {bestEntry ? `${bestEntry[0].slice(5)} · RM${bestEntry[1]}` : '-'}
-          </p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2">
-          <p className="text-[10px] font-bold text-slate-400">
-            {activePt ? activePt.date : t.shareLabel}
-          </p>
-          <p className="font-black text-[#2563EB] mt-0.5 truncate">
-            {activePt ? `RM ${activePt.val} (${activePt.sharePct}%)` : '-'}
-          </p>
-        </div>
-      </div>
-
       {dayCount === 0 ? (
-        <div className="h-44 flex items-center justify-center text-xs font-semibold text-slate-400">
+        <div className="h-48 flex items-center justify-center text-xs text-slate-400">
           {t.noConfirmedRev}
         </div>
       ) : (
-        <svg
-          viewBox={`0 0 ${w} ${h}`}
-          className="w-full h-48 overflow-visible select-none"
-          role="img"
-          aria-label={t.dailyTrendGraph}
-        >
-          <defs>
-            <linearGradient id="revAreaGradDetail" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2563EB" stopOpacity="0.26" />
-              <stop offset="100%" stopColor="#2563EB" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-
-          {[0, 0.5, 1].map((ratio) => {
-            const gy = padTop + plotH * (1 - ratio);
-            return (
-              <g key={ratio}>
+        <div className="relative w-full">
+          <svg
+            viewBox={`0 0 ${w} ${h}`}
+            className="w-full h-48 block select-none"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={t.dailyTrendGraph}
+          >
+            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+              const gy = padTop + plotH * (1 - ratio);
+              return (
                 <line
-                  x1={padX}
+                  key={ratio}
+                  x1={padLeft}
                   y1={gy}
-                  x2={w - padX}
+                  x2={w - padRight}
                   y2={gy}
-                  stroke="#E2E8F0"
-                  strokeDasharray="4 4"
+                  stroke="#E5E7EB"
+                  strokeWidth="1"
+                  vectorEffect="non-scaling-stroke"
                 />
-                <text
-                  x={padX - 8}
-                  y={gy + 3}
-                  textAnchor="end"
-                  className="fill-slate-400 text-[9.5px] font-bold"
-                >
-                  RM {Math.round(maxVal * ratio)}
-                </text>
-              </g>
-            );
-          })}
+              );
+            })}
 
-          <path d={areaPath} fill="url(#revAreaGradDetail)" />
-          {dayCount > 1 && (
-            <path
-              d={linePath}
-              fill="none"
-              stroke="#2563EB"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+            <line
+              x1={padLeft}
+              y1={padTop}
+              x2={padLeft}
+              y2={padTop + plotH}
+              stroke="#64748B"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
             />
-          )}
+            <line
+              x1={padLeft}
+              y1={padTop + plotH}
+              x2={w - padRight}
+              y2={padTop + plotH}
+              stroke="#64748B"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            />
 
-          {pts.map((p) => {
-            const isSelected = activePt && activePt.date === p.date;
-            return (
-              <g
-                key={p.date}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredDate(p.date)}
-                onClick={() => setHoveredDate(p.date)}
-              >
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={isSelected ? 10 : 0}
-                  fill="#2563EB"
-                  fillOpacity="0.14"
-                />
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={isSelected ? 5.5 : 4.2}
-                  fill={isSelected ? '#1D4ED8' : '#2563EB'}
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                />
-                <text
-                  x={p.x}
-                  y={p.y - 10}
-                  textAnchor="middle"
-                  className="fill-slate-900 text-[10px] font-black"
+            {dayCount > 1 && (
+              <path
+                d={linePath}
+                fill="none"
+                stroke="#0284C7"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+          </svg>
+
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex flex-col justify-between pt-4 pb-7 pr-1.5 text-[10px] text-slate-500 tabular-nums">
+            <span>RM {maxVal}</span>
+            <span>RM {Math.round(maxVal * 0.5)}</span>
+            <span>RM 0</span>
+          </div>
+
+          <div className="relative -mt-48 h-48 w-full">
+            {pts.map((p) => {
+              const leftPct = (p.x / w) * 100;
+              const topPct = (p.y / h) * 100;
+              const isHovered = activePt && activePt.date === p.date;
+
+              return (
+                <div
+                  key={p.date}
+                  style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3"
                 >
-                  RM {p.val}
-                </text>
-                <text
-                  x={p.x}
-                  y={h - 6}
-                  textAnchor="middle"
-                  className={`text-[9.5px] ${
-                    isSelected ? 'fill-[#2563EB] font-black' : 'fill-slate-500 font-bold'
-                  }`}
-                >
-                  {p.date.slice(5)}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+                  {isHovered && (
+                    <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold whitespace-nowrap shadow-sm z-20">
+                      {p.date} · RM {p.val} ({p.sharePct}%)
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setHoveredDate(p.date)}
+                    onMouseLeave={() => setHoveredDate(null)}
+                    onClick={() =>
+                      setHoveredDate((prev) => (prev === p.date ? null : p.date))
+                    }
+                    className={`block w-3 h-3 rounded-full transition-transform duration-150 cursor-pointer focus:outline-none ${
+                      p.val > 0
+                        ? 'bg-[#0284C7] hover:scale-125'
+                        : 'bg-slate-400 hover:scale-125'
+                    }`}
+                    title={`${p.date}: RM ${p.val}`}
+                  />
+                  <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 text-[10px] text-slate-600 tabular-nums whitespace-nowrap">
+                    {p.date.slice(5)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -532,11 +539,11 @@ function CourtMixChartCard({
 }) {
   const [hoveredCourtId, setHoveredCourtId] = useState(null);
 
-  const courtColors = {
-    1: '#2563EB',
-    2: '#0EA5E9',
-    3: '#10B981',
-    4: '#6366F1',
+  const barColors = {
+    1: 'bg-[#2563EB] border-[#1D4ED8]',
+    2: 'bg-[#E11D48] border-[#BE123C]',
+    3: 'bg-[#EA580C] border-[#C2410C]',
+    4: 'bg-[#16A34A] border-[#15803D]',
   };
 
   const items = [1, 2, 3, 4].map((cId) => {
@@ -547,146 +554,78 @@ function CourtMixChartCard({
       label: meta?.name || `Court ${cId}`,
       zone: getCourtZoneLabel(meta, currentLang),
       val,
-      color: courtColors[cId] || '#2563EB',
+      colorClass: barColors[cId] || 'bg-[#2563EB] border-[#1D4ED8]',
     };
   });
 
   const totalSlots = items.reduce((sum, i) => sum + i.val, 0);
   const maxSlots = Math.max(...items.map((i) => i.val), 1);
-  const peakVal = Number(peakSlots || 0);
-  const offPeakVal = Number(offPeakSlots || 0);
-  const slotSum = peakVal + offPeakVal;
-  const peakPct = slotSum > 0 ? Math.round((peakVal / slotSum) * 100) : 0;
-
-  const activeCourt =
-    items.find((i) => i.id === hoveredCourtId) ||
-    items.reduce((top, cur) => (cur.val > top.val ? cur : top), items[0]);
-
-  const w = 460;
-  const h = 185;
-  const padX = 28;
-  const padTop = 24;
-  const padBottom = 30;
-  const plotW = w - padX * 2;
-  const plotH = h - padTop - padBottom;
-  const barW = Math.min(56, (plotW / items.length) * 0.5);
+  const activeCourt = items.find((i) => i.id === hoveredCourtId) || null;
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-slate-50/70 to-white p-4 sm:p-5 space-y-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h5 className="text-sm font-black text-slate-900">{t.courtMixGraph}</h5>
-          <p className="text-[11px] text-slate-500 mt-0.5">{t.courtMixSub}</p>
+          <h5 className="text-sm font-bold text-slate-900">{t.courtMixGraph}</h5>
+          <p className="text-[11px] text-slate-500">
+            {t.totalSlotsLabel}: {totalSlots} {t.slotsUnit} · {t.peakLabel}: {peakSlots} /{' '}
+            {t.offPeakLabel}: {offPeakSlots}
+          </p>
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] font-extrabold flex-wrap">
-          <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-100/80 px-2.5 py-0.5 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
-            {t.peakLabel}: {peakVal}
+        {activeCourt && (
+          <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded">
+            {activeCourt.label} ({activeCourt.zone}): {activeCourt.val} {t.slotsUnit}
           </span>
-          <span className="inline-flex items-center gap-1 text-blue-800 bg-blue-100/80 px-2.5 py-0.5 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-            {t.offPeakLabel}: {offPeakVal}
-          </span>
-        </div>
+        )}
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2.5 space-y-2">
-        <div className="flex items-center justify-between text-[11px] font-bold gap-2">
-          <span className="text-slate-600 whitespace-nowrap">
-            {t.totalSlotsLabel}:{' '}
-            <strong className="text-slate-900">
-              {totalSlots} {t.slotsUnit}
-            </strong>
-          </span>
-          {activeCourt && (
-            <span className="text-[#2563EB] font-extrabold truncate">
-              {activeCourt.label} ({activeCourt.zone}) · {activeCourt.val} {t.slotsUnit}
-              {totalSlots > 0
-                ? ` · ${Math.round((activeCourt.val / totalSlots) * 100)}% ${t.shareLabel}`
-                : ''}
-            </span>
-          )}
+      <div className="pt-4 pb-1">
+        <div className="h-44 px-3 border-l-2 border-b-2 border-slate-500 grid grid-cols-4 gap-4 sm:gap-6 items-end">
+          {items.map((it) => {
+            const pctHeight =
+              it.val > 0 ? Math.max(6, Math.round((it.val / maxSlots) * 100)) : 0;
+            const share = totalSlots > 0 ? Math.round((it.val / totalSlots) * 100) : 0;
+
+            return (
+              <button
+                key={it.id}
+                type="button"
+                onMouseEnter={() => setHoveredCourtId(it.id)}
+                onMouseLeave={() => setHoveredCourtId(null)}
+                onClick={() =>
+                  setHoveredCourtId((prev) => (prev === it.id ? null : it.id))
+                }
+                className="h-full flex flex-col items-center justify-end cursor-pointer focus:outline-none group"
+              >
+                <span className="mb-1.5 text-[10px] font-bold text-slate-700 tabular-nums whitespace-nowrap">
+                  {it.val} ({share}%)
+                </span>
+                <div className="w-full max-w-[46px] flex-1 flex items-end">
+                  <div
+                    style={{ height: `${pctHeight}%` }}
+                    className={`w-full border transition-all duration-200 group-hover:brightness-95 ${it.colorClass}`}
+                  />
+                </div>
+              </button>
+            );
+          })}
         </div>
-        <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
-          <div
-            className="h-full bg-amber-400 transition-all duration-300"
-            style={{ width: `${peakPct}%` }}
-            title={`${t.peakLabel}: ${peakPct}%`}
-          />
-          <div
-            className="h-full bg-[#2563EB] transition-all duration-300"
-            style={{ width: `${100 - peakPct}%` }}
-            title={`${t.offPeakLabel}: ${100 - peakPct}%`}
-          />
-        </div>
-      </div>
 
-      <svg
-        viewBox={`0 0 ${w} ${h}`}
-        className="w-full h-48 overflow-visible select-none"
-        role="img"
-        aria-label={t.courtMixGraph}
-      >
-        {[0, 0.5, 1].map((ratio) => {
-          const gy = padTop + plotH * (1 - ratio);
-          return (
-            <line
-              key={ratio}
-              x1={padX}
-              y1={gy}
-              x2={w - padX}
-              y2={gy}
-              stroke="#E2E8F0"
-              strokeDasharray="4 4"
-            />
-          );
-        })}
-
-        {items.map((it, idx) => {
-          const cx = padX + ((idx + 0.5) / items.length) * plotW;
-          const bh = Math.max(6, (it.val / maxSlots) * plotH);
-          const by = padTop + plotH - bh;
-          const isSelected = activeCourt && activeCourt.id === it.id;
-          const share = totalSlots > 0 ? Math.round((it.val / totalSlots) * 100) : 0;
-
-          return (
-            <g
+        <div className="px-3 pt-2 grid grid-cols-4 gap-4 sm:gap-6 text-center">
+          {items.map((it) => (
+            <button
               key={it.id}
-              className="cursor-pointer"
-              onMouseEnter={() => setHoveredCourtId(it.id)}
-              onClick={() => setHoveredCourtId(it.id)}
+              type="button"
+              onClick={() =>
+                setHoveredCourtId((prev) => (prev === it.id ? null : it.id))
+              }
+              className="text-[11px] font-semibold text-slate-700 whitespace-nowrap leading-normal cursor-pointer focus:outline-none"
             >
-              <rect
-                x={cx - barW / 2}
-                y={by}
-                width={barW}
-                height={bh}
-                rx="9"
-                fill={it.color}
-                opacity={isSelected ? 1 : 0.88}
-              />
-              <text
-                x={cx}
-                y={by - 7}
-                textAnchor="middle"
-                className="fill-slate-900 text-[10px] font-black"
-              >
-                {it.val} {t.slotsUnit} ({share}%)
-              </text>
-              <text
-                x={cx}
-                y={h - 6}
-                textAnchor="middle"
-                className={`text-[10px] ${
-                  isSelected ? 'fill-slate-950 font-black' : 'fill-slate-600 font-bold'
-                }`}
-              >
-                {it.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+              {it.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -700,7 +639,14 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
 
   const t = I18N[currentLang] || I18N.en;
 
-  const [activeTab, setActiveTab] = useState('maintenance'); // 'bookings' | 'maintenance' | 'analytics'
+ const [activeTab, setActiveTab] = useState(() => {
+  const saved = localStorage.getItem('admin_active_tab');
+  return ['bookings', 'maintenance', 'analytics'].includes(saved) ? saved : 'bookings';
+});
+
+useEffect(() => {
+  localStorage.setItem('admin_active_tab', activeTab);
+}, [activeTab]);
   const [bookings, setBookings] = useState([]);
   const [hideCancelled, setHideCancelled] = useState(true);
   const [blocks, setBlocks] = useState([]);
@@ -710,19 +656,17 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
     return saved ? Number(saved) : 480;
   });
 
-  // 维护时段表单（支持球场多选）
   const [blockDate, setBlockDate] = useState(() => {
     const d = new Date();
     const offset = d.getTimezoneOffset() * 60000;
     return new Date(d.getTime() - offset).toISOString().split('T')[0];
   });
-  const [blockCourtIds, setBlockCourtIds] = useState([1, 2]);
+  const [blockCourtIds, setBlockCourtIds] = useState([]);
   const [blockStartHour, setBlockStartHour] = useState(8);
   const [blockEndHour, setBlockEndHour] = useState(9);
   const [blockReason, setBlockReason] = useState('');
   const [submittingBlock, setSubmittingBlock] = useState(false);
 
-  // 删除前确认弹窗状态
   const [pendingDeleteBlock, setPendingDeleteBlock] = useState(null);
   const [deletingBlock, setDeletingBlock] = useState(false);
 
@@ -936,7 +880,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 pb-12">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] min-h-[740px]">
-        {/* 左侧边栏 */}
         <aside className="bg-slate-50/90 border-b lg:border-b-0 lg:border-r-2 border-slate-200 flex flex-col justify-between">
           <div>
             <div className="p-5 border-b-2 border-slate-200 bg-white">
@@ -1026,7 +969,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
           </div>
         </aside>
 
-        {/* 右侧主内容区 */}
         <section className="p-5 sm:p-7 bg-slate-50/40 space-y-6">
           <div className="flex items-center justify-between flex-wrap gap-4 pb-4 border-b border-slate-200">
             <div>
@@ -1076,7 +1018,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
             </div>
           </div>
 
-          {/* TAB 1: BOOKINGS */}
           {activeTab === 'bookings' && (
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
               {loading ? (
@@ -1168,7 +1109,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
             </div>
           )}
 
-          {/* TAB 2: MAINTENANCE */}
           {activeTab === 'maintenance' && (
             <div className="grid grid-cols-1 xl:grid-cols-[460px_minmax(0,1fr)] gap-6 items-start">
               <form
@@ -1387,10 +1327,8 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
             </div>
           )}
 
-          {/* TAB 3: ANALYTICS */}
           {activeTab === 'analytics' && (
             <div className="space-y-5">
-              {/* 顶部 4 项核心指标 */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden">
                   <span className="absolute inset-x-0 top-0 h-1 bg-[#2563EB]" />
@@ -1460,7 +1398,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
                 </div>
               </div>
 
-              {/* 精简运营摘要 + 回本进度 */}
               <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-3">
@@ -1576,7 +1513,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
                 </div>
               </div>
 
-              {/* 数据图表（每日营收趋势图 + 球场预订段数柱状图） */}
               <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-3">
@@ -1613,7 +1549,6 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
         </section>
       </div>
 
-      {/* 删除维护时段确认弹窗 */}
       {pendingDeleteBlock && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex justify-center items-center p-4 z-[120]">
           <div className="bg-white rounded-3xl shadow-2xl border border-rose-100 p-6 max-w-sm w-full text-center">
