@@ -695,7 +695,7 @@ function App() {
 
   const ui = uiText[lang] || uiText.en;
 
-  const courts = [
+ const courts = [
     {
       id: 1,
       shortName: 'A',
@@ -705,9 +705,9 @@ function App() {
       image:
         'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSJMFssMIi3Ym-ju6uP7SsOlDpP1ns8Kkzcs2Qc7RPD7hAvZWbuJ1ibMs&s=10',
       description: {
-        en: 'Indoor court with professional PVC flooring and anti-glare LED lighting.',
-        ms: 'Gelanggang dalam bangunan dengan lantai PVC profesional dan pencahayaan LED anti-silau.',
-        zh: '室内球场，配备专业 PVC 地垫与 LED 防眩光照明。',
+        en: 'Standard indoor court with professional PVC flooring and anti-glare LED lighting.',
+        ms: 'Gelanggang tertutup biasa dengan lantai PVC profesional dan pencahayaan LED anti-silau.',
+        zh: '标准室内球场，配备专业 PVC 地垫与 LED 防眩光照明。',
       },
       features: {
         en: ['Professional PVC Floor', 'High Ceiling', 'Ventilation Fans', 'Free Parking'],
@@ -724,52 +724,52 @@ function App() {
       image:
         'https://firstclasse.com.my/wp-content/uploads/2024/10/FC-In-article-horizontal-6.jpg',
       description: {
-        en: 'Spacious indoor court with HVLS industrial fans for steady airflow.',
-        ms: 'Gelanggang dalam bangunan yang luas dengan kipas industri HVLS untuk pengudaraan stabil.',
-        zh: '宽敞的室内球场，配备 HVLS 工业吊扇保持空气流通。',
+        en: 'Standard indoor court with steady airflow and tournament-grade nets.',
+        ms: 'Gelanggang tertutup biasa dengan aliran udara stabil dan jaring berkualiti.',
+        zh: '标准室内球场，通风顺畅，配备标准球网与宽敞活动空间。',
       },
       features: {
-        en: ['HVLS Industrial Fan', 'Tournament Nets', 'Locker Room Access', 'Rest Area'],
-        ms: ['Kipas Industri HVLS', 'Jaring Kejohanan', 'Akses Bilik Salin', 'Kawasan Rehat'],
-        zh: ['HVLS 工业大风扇', '比赛级球网', '更衣室设施', '球员休息区'],
+        en: ['Steady Airflow', 'Tournament Nets', 'Locker Room Access', 'Rest Area'],
+        ms: ['Aliran Udara Stabil', 'Jaring Berkualiti', 'Akses Bilik Salin', 'Kawasan Rehat'],
+        zh: ['稳定空气流通', '标准比赛球网', '更衣室设施', '球员休息区'],
       },
     },
     {
       id: 3,
       shortName: 'C',
       name: { en: 'Court C', ms: 'Gelanggang C', zh: '球场 C' },
-      tag: 'Full Air-Con',
-      badgeBg: 'bg-sky-100 text-sky-800 border-sky-200',
+      tag: 'Standard Indoor',
+      badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       image:
         'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4HZysjLIJMFVEK1lM7Oqy0VVljKtsqAQC_cKyQRr7raz86i3CgWoU0Jiv&s=10',
       description: {
-        en: 'Fully air-conditioned at 23°C with acoustic panels for zero wind disturbance.',
-        ms: 'Berhawa dingin sepenuhnya pada 23°C dengan panel akustik untuk sifar gangguan angin.',
-        zh: '全冷气覆盖，维持 23°C 恒温，配吸音墙板，零风速干扰。',
+        en: 'Standard indoor court with even overhead lighting and responsive court surface.',
+        ms: 'Gelanggang tertutup biasa dengan pencahayaan sekata dan permukaan gelanggang yang selesa.',
+        zh: '标准室内球场，顶灯照明均匀，地面回弹与抓地表现稳定。',
       },
       features: {
-        en: ['Full Air-Conditioning', 'Zero Wind Disturbance', 'Acoustic Wall Panels', 'Premium Seating'],
-        ms: ['Penuh Berhawa Dingin', 'Sifar Gangguan Angin', 'Panel Dinding Akustik', 'Tempat Duduk Premium'],
-        zh: ['全场中央空调', '零风速干扰环境', '吸音隔音墙板', '高端舒适座椅'],
+        en: ['Even Overhead Lighting', 'Responsive Surface', 'Side Seating', 'Free Parking'],
+        ms: ['Pencahayaan Sekata', 'Permukaan Selesa', 'Tempat Duduk Sisi', 'Tempat Letak Kereta Percuma'],
+        zh: ['均匀顶灯照明', '稳定运动地面', '场边休息座椅', '免费停车位'],
       },
     },
     {
       id: 4,
       shortName: 'D',
       name: { en: 'Court D', ms: 'Gelanggang D', zh: '球场 D' },
-      tag: 'VIP Air-Con',
-      badgeBg: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      tag: 'Standard Indoor',
+      badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
       image:
         'https://activelifeconditioning.com/wp-content/uploads/2025/03/img_3276.jpg',
       description: {
-        en: 'VIP air-conditioned court with match recording setup and lounge access.',
-        ms: 'Gelanggang berhawa dingin VIP dengan persediaan rakaman perlawanan dan akses ruang rehat.',
-        zh: 'VIP 级全冷气球场，配备比赛录像系统及贵宾休息室。',
+        en: 'Standard indoor court with generous baseline clearance and easy hall access.',
+        ms: 'Gelanggang tertutup biasa dengan ruang garisan belakang yang luas dan akses mudah.',
+        zh: '标准室内球场，底线缓冲充足，靠近场馆出入口方便进出。',
       },
       features: {
-        en: ['Full Air-Conditioning', 'Match Recording Setup', 'VIP Lounge Access', 'Chilled Water Station'],
-        ms: ['Penuh Berhawa Dingin', 'Persediaan Rakaman Perlawanan', 'Akses Ruang VIP', 'Stesen Air Sejuk'],
-        zh: ['全场中央空调', '高清比赛录像机位', 'VIP 休息室权限', '冰饮补给站'],
+        en: ['Spacious Baseline', 'Easy Hall Access', 'Rest Area', 'Free Parking'],
+        ms: ['Ruang Belakang Luas', 'Akses Mudah', 'Kawasan Rehat', 'Tempat Letak Kereta Percuma'],
+        zh: ['宽敞底线空间', '进出场馆便捷', '球员休息区', '免费停车位'],
       },
     },
   ];
