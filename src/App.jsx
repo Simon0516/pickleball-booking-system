@@ -1280,7 +1280,7 @@ function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-2 flex-shrink-0">
 
             {user && (
               <button
@@ -1291,7 +1291,7 @@ function App() {
                   setCurrentPage('my-bookings');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
+                className="flex items-center gap-1 bg-[#A3E635] hover:bg-[#8ee01d] text-slate-900 px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold shadow-md transition cursor-pointer whitespace-nowrap active:scale-95"
               >
                 <List className="w-3 h-3 sm:w-4 sm:h-4 text-slate-900 flex-shrink-0" />
                 <span className="sm:hidden">{lang === 'zh' ? '预订' : lang === 'ms' ? 'Tempahan' : 'Bookings'}</span>
@@ -1306,7 +1306,7 @@ function App() {
                   setCurrentPage('admin');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white px-2 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold border border-white/20 transition cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-sm font-extrabold border border-white/20 transition cursor-pointer whitespace-nowrap"
               >
                 <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4 text-[#A3E635]" />
                 <span>Admin</span>
@@ -1314,7 +1314,7 @@ function App() {
             )}
 
             {user ? (
-              <div className="flex items-center gap-1 bg-white/10 px-2 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/20 text-[10px] sm:text-sm font-bold text-white shadow-sm whitespace-nowrap max-w-[110px] sm:max-w-none">
+              <div className="flex items-center gap-1 bg-white/10 px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/20 text-[10px] sm:text-sm font-bold text-white shadow-sm whitespace-nowrap max-w-[64px] sm:max-w-none">
                 <User className="w-3 h-3 sm:w-4 sm:h-4 text-[#A3E635] flex-shrink-0" />
                 <span className="truncate">{user?.name || user?.email}</span>
                 <button
