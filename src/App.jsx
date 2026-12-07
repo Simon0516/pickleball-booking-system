@@ -1270,11 +1270,11 @@ function App() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="hidden sm:block min-w-0">
+            <div className={`${isAdmin ? 'hidden sm:block' : 'block'} min-w-0`}>
               <h1 className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
                 Pick<span className="text-[#A3E635]">CO</span>
               </h1>
-              <p className="text-[9px] sm:text-[11px] text-blue-200 font-semibold tracking-wide truncate">
+              <p className="hidden sm:block text-[9px] sm:text-[11px] text-blue-200 font-semibold tracking-wide truncate">
                 Pickleball Court Booking
               </p>
             </div>
