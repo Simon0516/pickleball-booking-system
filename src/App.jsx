@@ -2117,7 +2117,7 @@ function App() {
                     ) : (
                       <div className="bg-white rounded-3xl shadow-lg ring-4 ring-blue-500/10 overflow-hidden transition-all">
                         {/* 面板标题：放大「你正在预约哪一场」 */}
-                        <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-6 py-4 sm:py-5 flex justify-between items-center flex-wrap gap-3 shadow-md">
+                        <div className="sticky top-[60px] sm:top-[76px] z-30 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white px-4 sm:px-6 py-3 sm:py-5 flex justify-between items-center flex-wrap gap-2 sm:gap-3 shadow-md">
                           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white text-[#2563EB] font-black text-lg sm:text-2xl flex items-center justify-center shadow-lg flex-shrink-0">
                               {activeCourt.shortName}
