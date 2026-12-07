@@ -86,17 +86,33 @@ const formatFullTimeRange = (hour) =>
   `${formatHourPoint(hour)} - ${formatHourPoint(hour + 1)}`;
 
 const generateBookingId = async () => {
-  const todayStr = getLocalDateStr();
-  const compactDate = todayStr.replace(/-/g, '');
+  const todayStr = getLocalDateStr(); // 获取如 "2026-12-05"
+  const compactDate = todayStr.replace(/-/g, ''); // 变成 "20261205"
 
-  const { count, error } = await supabase
+  // 不要用 count，改为查出当天最大的那一条记录
+  const { data, error } = await supabase
     .from('bookings')
-    .select('id', { count: 'exact', head: true })
-    .like('booking_id', `${compactDate}-%`);
+    .select('booking_id')
+    .like('booking_id', `${compactDate}-%`)
+    .order('booking_id', { ascending: false })
+    .limit(1);
 
-  const nextNum = (!error && typeof count === 'number' ? count : 0) + 1;
-  const runningStr = String(nextNum).padStart(4, '0');
+  if (error) {
+    console.error("Error getting max booking id:", error);
+  }
 
+  let nextNum = 1;
+  
+  // 如果当天已经有订单，提取最后4位数字并 +1
+  if (data && data.length > 0) {
+    // 比如拿到 "20261205-0005"
+    const lastId = data[0].booking_id;
+    const lastNumStr = lastId.split('-')[1]; // 提取 "0005"
+    const lastNum = parseInt(lastNumStr, 10); // 转成数字 5
+    nextNum = lastNum + 1; // 变成 6
+  }
+
+  const runningStr = String(nextNum).padStart(4, '0'); // 补零变成 "0006"
   return `${compactDate}-${runningStr}`;
 };
 
