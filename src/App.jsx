@@ -799,33 +799,33 @@ function App() {
       image:
         '/courts/court-c.jpeg',
       description: {
-        en: 'Fully air-conditioned at 23°C with acoustic panels for zero wind disturbance.',
-        ms: 'Berhawa dingin sepenuhnya pada 23°C dengan panel akustik untuk sifar gangguan angin.',
-        zh: '全冷气覆盖，维持 23°C 恒温，配吸音墙板，零风速干扰。',
+        en: 'Well-ventilated indoor court with acoustic panels for zero wind disturbance.',
+        ms: 'Gelanggang dalaman dengan pengudaraan yang baik dan panel akustik untuk sifar gangguan angin.',
+        zh: '通风良好的室内球场，配备隔音板，实现零风扰。',
       },
       features: {
-        en: ['Full Air-Conditioning', 'Zero Wind Disturbance', 'Acoustic Wall Panels', 'Premium Seating'],
-        ms: ['Penuh Berhawa Dingin', 'Sifar Gangguan Angin', 'Panel Dinding Akustik', 'Tempat Duduk Premium'],
-        zh: ['全场中央空调', '零风速干扰环境', '吸音隔音墙板', '高端舒适座椅'],
+        en: ['Well-Ventilated', 'Zero Wind Disturbance', 'Acoustic Wall Panels', 'Premium Comfort Seating'],
+        ms: ['Pengudaraan Baik', 'Sifar Gangguan Angin', 'Panel Dinding Akustik', 'Tempat Duduk Selesa'],
+        zh: ['通风良好', '零风速干扰环境', '吸音隔音墙板', '高端舒适座椅'],
       },
     },
-    {
+        {
       id: 4,
       shortName: 'D',
       name: { en: 'Court D', ms: 'Gelanggang D', zh: '球场 D' },
-      tag: 'Standard Indoor',
-      badgeBg: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      tag: 'Standard Indoor', // 如果原本是 VIP 标签，建议改成 Standard Indoor 或 Premium Indoor
+      badgeBg: 'bg-sky-100 text-sky-800 border-sky-200', // 保持和其他场地一致
       image:
         '/courts/court-d.jpeg',
       description: {
-        en: 'VIP air-conditioned court with match recording setup and lounge access.',
-        ms: 'Gelanggang berhawa dingin VIP dengan persediaan rakaman perlawanan dan akses ruang rehat.',
-        zh: 'VIP 级全冷气球场，配备比赛录像系统及贵宾休息室。',
+        en: 'Well-ventilated indoor court with match recording setup and lounge access.',
+        ms: 'Gelanggang dalaman dengan pengudaraan yang baik, persediaan rakaman perlawanan, dan akses lounge.',
+        zh: '通风良好的室内球场，配备比赛录影设备及休息室。',
       },
       features: {
-        en: ['Full Air-Conditioning', 'Match Recording Setup', 'VIP Lounge Access', 'Chilled Water Station'],
-        ms: ['Penuh Berhawa Dingin', 'Persediaan Rakaman Perlawanan', 'Akses Ruang VIP', 'Stesen Air Sejuk'],
-        zh: ['全场中央空调', '高清比赛录像机位', 'VIP 休息室权限', '冰饮补给站'],
+        en: ['Well-Ventilated', 'Match Recording Setup', 'Lounge Access', 'Premium Indoor Environment'], 
+        ms: ['Pengudaraan Baik', 'Persediaan Rakaman Perlawanan', 'Akses Lounge', 'Persekitaran Dalaman Premium'], 
+        zh: ['通风良好', '比赛录影设备', '专属休息室', '高端室内环境'],
       },
     },
   ];
