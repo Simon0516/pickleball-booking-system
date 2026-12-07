@@ -1944,7 +1944,7 @@ function App() {
                     <span className="hidden sm:inline">{ui.btn_back_date}</span>
                   </button>
 
-                  <div className="text-center px-4">
+                  <div className="pl-14 pr-2 sm:px-16 text-center">
                     <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
                       {ui.booking_title_step2}
                     </h2>
