@@ -16,6 +16,8 @@ import {
   Eye,
   EyeOff,
   CalendarRange,
+  Search,
+  Download,
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -37,16 +39,16 @@ const COURT_META = {
   3: {
     short: 'C',
     name: 'Court C',
-    zoneEn: 'Full Air-Con',
-    zoneBm: 'Berhawa Dingin Penuh',
-    zoneZh: '全空调球场',
+    zoneEn: 'Well-Ventilated', // 已修正
+    zoneBm: 'Pengudaraan Baik', // 已修正
+    zoneZh: '通风良好', // 已修正
   },
   4: {
     short: 'D',
     name: 'Court D',
-    zoneEn: 'VIP Air-Con',
-    zoneBm: 'VIP Berhawa Dingin',
-    zoneZh: 'VIP 空调球场',
+    zoneEn: 'Well-Ventilated', // 已修正
+    zoneBm: 'Pengudaraan Baik', // 已修正
+    zoneZh: '通风良好', // 已修正
   },
 };
 
@@ -138,6 +140,11 @@ const I18N = {
     shareLabel: 'Share',
     totalSlotsLabel: 'Total Slots',
     hoverHint: 'Hover or click points & bars to inspect details',
+    searchPlaceholder: 'Search ID, Name or Phone...',
+    exportCsv: 'Export CSV',
+    confirmStatusTitle: 'Are you sure?',
+    confirmStatusDesc: (status, id) => `Do you want to change booking ${id} to ${status.toUpperCase()}?`,
+    yesConfirm: 'Yes, proceed',
   },
 
   bm: {
@@ -227,6 +234,11 @@ const I18N = {
     shareLabel: 'Bahagian',
     totalSlotsLabel: 'Jumlah Slot',
     hoverHint: 'Arah atau klik titik & bar untuk lihat butiran',
+    searchPlaceholder: 'Cari ID, Nama atau Telefon...',
+    exportCsv: 'Eksport CSV',
+    confirmStatusTitle: 'Adakah anda pasti?',
+    confirmStatusDesc: (status, id) => `Tukar tempahan ${id} kepada ${status.toUpperCase()}?`,
+    yesConfirm: 'Ya, teruskan',
   },
 
   zh: {
@@ -316,6 +328,11 @@ const I18N = {
     shareLabel: '占比',
     totalSlotsLabel: '总时段数',
     hoverHint: '悬停或点击数据点与柱体查看详情',
+    searchPlaceholder: '搜索单号、姓名或电话...',
+    exportCsv: '导出 CSV',
+    confirmStatusTitle: '确定执行此操作吗？',
+    confirmStatusDesc: (status, id) => `您确定要将订单 ${id} 的状态改为 ${status.toUpperCase()} 吗？`,
+    yesConfirm: '确定执行',
   },
 };
 
@@ -639,18 +656,25 @@ export default function AdminPage({ onBack, lang: propLang = 'en' }) {
 
   const t = I18N[currentLang] || I18N.en;
 
- const [activeTab, setActiveTab] = useState(() => {
-  const saved = localStorage.getItem('admin_active_tab');
-  return ['bookings', 'maintenance', 'analytics'].includes(saved) ? saved : 'bookings';
-});
+  const [activeTab, setActiveTab] = useState(() => {
+    const saved = localStorage.getItem('admin_active_tab');
+    return ['bookings', 'maintenance', 'analytics'].includes(saved) ? saved : 'bookings';
+  });
 
-useEffect(() => {
-  localStorage.setItem('admin_active_tab', activeTab);
-}, [activeTab]);
+  useEffect(() => {
+    localStorage.setItem('admin_active_tab', activeTab);
+  }, [activeTab]);
+
   const [bookings, setBookings] = useState([]);
   const [hideCancelled, setHideCancelled] = useState(true);
   const [blocks, setBlocks] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // 🌟 新增：搜索词状态
+  const [searchTerm, setSearchTerm] = useState('');
+  // 🌟 新增：状态更改确认弹窗状态
+  const [pendingStatusUpdate, setPendingStatusUpdate] = useState(null);
+
   const [monthlyCost, setMonthlyCost] = useState(() => {
     const saved = localStorage.getItem('admin_monthly_cost');
     return saved ? Number(saved) : 480;
@@ -708,12 +732,59 @@ useEffect(() => {
         prev.map((item) => (item.id === bookingId ? { ...item, status: nextStatus } : item))
       );
     }
+    setPendingStatusUpdate(null); // 关闭弹窗
   };
 
+  // 🌟 新增：导出 CSV 逻辑
+  const handleExportCSV = () => {
+    if (visibleBookings.length === 0) return;
+
+    const headers = ['Booking ID', 'Customer', 'Phone', 'Email', 'Date', 'Slots', 'Amount (RM)', 'Status'];
+    const csvData = visibleBookings.map((b) => [
+      b.booking_id || '',
+      b.user_name || '',
+      b.phone || '',
+      b.user_email || '',
+      b.booking_date || '',
+      (b.slots || []).join(' | '),
+      b.total_price || 0,
+      b.status || '',
+    ]);
+
+    // 转义 CSV 内容（防止逗号导致错位）
+    const escapeCSV = (val) => `"${String(val).replace(/"/g, '""')}"`;
+    const csvContent = [
+      headers.map(escapeCSV).join(','),
+      ...csvData.map((row) => row.map(escapeCSV).join(',')),
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `PickCO_Bookings_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // 🌟 修改：加入搜索逻辑过滤
   const visibleBookings = useMemo(() => {
-    if (!hideCancelled) return bookings;
-    return bookings.filter((b) => b.status !== 'cancelled');
-  }, [bookings, hideCancelled]);
+    let filtered = hideCancelled ? bookings.filter((b) => b.status !== 'cancelled') : bookings;
+    
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase().trim();
+      filtered = filtered.filter(
+        (b) =>
+          (b.booking_id || '').toLowerCase().includes(q) ||
+          (b.user_name || '').toLowerCase().includes(q) ||
+          (b.user_email || '').toLowerCase().includes(q) ||
+          (b.phone || '').includes(q)
+      );
+    }
+    return filtered;
+  }, [bookings, hideCancelled, searchTerm]);
 
   const cancelledCountTotal = useMemo(
     () => bookings.filter((b) => b.status === 'cancelled').length,
@@ -970,7 +1041,7 @@ useEffect(() => {
         </aside>
 
         <section className="p-5 sm:p-7 bg-slate-50/40 space-y-6">
-          <div className="flex items-center justify-between flex-wrap gap-4 pb-4 border-b border-slate-200">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
                 {activeTab.toUpperCase()} · {currentLang.toUpperCase()}
@@ -984,33 +1055,62 @@ useEffect(() => {
               </h3>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {activeTab === 'bookings' && cancelledCountTotal > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setHideCancelled((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold cursor-pointer transition"
-                >
-                  {hideCancelled ? (
-                    <>
-                      <Eye className="w-3.5 h-3.5 text-slate-500" />
-                      <span>
-                        {t.showCancelled} ({cancelledCountTotal})
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{t.hideCancelled}</span>
-                    </>
+            {/* 🌟 顶部操作栏 */}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {activeTab === 'bookings' && (
+                <>
+                  {/* 搜索框 */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder={t.searchPlaceholder}
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 pr-3 py-2 w-full sm:w-56 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-700 outline-none focus:border-[#2563EB] transition shadow-sm"
+                    />
+                  </div>
+
+                  {/* 隐藏取消按钮 */}
+                  {cancelledCountTotal > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setHideCancelled((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold cursor-pointer transition shadow-sm whitespace-nowrap"
+                    >
+                      {hideCancelled ? (
+                        <>
+                          <Eye className="w-3.5 h-3.5 text-slate-500" />
+                          <span>
+                            {t.showCancelled} ({cancelledCountTotal})
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{t.hideCancelled}</span>
+                        </>
+                      )}
+                    </button>
                   )}
-                </button>
+
+                  {/* 导出 CSV 按钮 */}
+                  <button
+                    type="button"
+                    onClick={handleExportCSV}
+                    disabled={visibleBookings.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold cursor-pointer transition shadow-sm disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t.exportCsv}</span>
+                  </button>
+                </>
               )}
 
               <button
                 type="button"
                 onClick={fetchAdminData}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer transition"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer transition whitespace-nowrap"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 <span>{t.refresh}</span>
@@ -1023,7 +1123,9 @@ useEffect(() => {
               {loading ? (
                 <div className="p-10 text-center text-sm font-bold text-slate-400">Loading...</div>
               ) : visibleBookings.length === 0 ? (
-                <div className="p-10 text-center text-sm font-bold text-slate-400">{t.noBookings}</div>
+                <div className="p-10 text-center text-sm font-bold text-slate-400">
+                  {searchTerm ? 'No results found for your search.' : t.noBookings}
+                </div>
               ) : (
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
@@ -1082,7 +1184,7 @@ useEffect(() => {
                             {b.status === 'pending' && (
                               <button
                                 type="button"
-                                onClick={() => handleStatusChange(b.id, 'confirmed')}
+                                onClick={() => setPendingStatusUpdate({ id: b.id, nextStatus: 'confirmed', displayId: b.booking_id })}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" />
@@ -1092,7 +1194,7 @@ useEffect(() => {
                             {b.status !== 'cancelled' && (
                               <button
                                 type="button"
-                                onClick={() => handleStatusChange(b.id, 'cancelled')}
+                                onClick={() => setPendingStatusUpdate({ id: b.id, nextStatus: 'cancelled', displayId: b.booking_id })}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -1549,6 +1651,7 @@ useEffect(() => {
         </section>
       </div>
 
+      {/* 🌟 删除维护记录确认弹窗 */}
       {pendingDeleteBlock && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex justify-center items-center p-4 z-[120]">
           <div className="bg-white rounded-3xl shadow-2xl border border-rose-100 p-6 max-w-sm w-full text-center">
@@ -1580,6 +1683,46 @@ useEffect(() => {
                 className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
               >
                 {deletingBlock ? t.deleting : t.yesDelete}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🌟 状态更改二次确认弹窗 */}
+      {pendingStatusUpdate && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex justify-center items-center p-4 z-[120] animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 max-w-sm w-full text-center">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 ${
+              pendingStatusUpdate.nextStatus === 'confirmed' 
+                ? 'bg-emerald-100 text-emerald-600' 
+                : 'bg-rose-100 text-rose-600'
+            }`}>
+              {pendingStatusUpdate.nextStatus === 'confirmed' ? <CheckCircle2 className="w-6 h-6" /> : <X className="w-6 h-6" />}
+            </div>
+            <h4 className="text-lg font-black text-slate-900">{t.confirmStatusTitle}</h4>
+            <p className="text-sm text-slate-600 font-medium mt-2">
+              {t.confirmStatusDesc(pendingStatusUpdate.nextStatus, pendingStatusUpdate.displayId)}
+            </p>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => setPendingStatusUpdate(null)}
+                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer transition"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStatusChange(pendingStatusUpdate.id, pendingStatusUpdate.nextStatus)}
+                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold cursor-pointer transition shadow-md ${
+                  pendingStatusUpdate.nextStatus === 'confirmed'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                    : 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
+                }`}
+              >
+                {t.yesConfirm}
               </button>
             </div>
           </div>
