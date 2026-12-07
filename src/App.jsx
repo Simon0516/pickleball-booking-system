@@ -1270,7 +1270,7 @@ function App() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="min-w-0">
+            <div className="hidden sm:block min-w-0">
               <h1 className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
                 Pick<span className="text-[#A3E635]">CO</span>
               </h1>
